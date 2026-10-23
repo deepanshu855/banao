@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSandbox } from '../hooks/useSandbox';
 import { createProject, getProjects } from '../services/sandboxService';
-import BanaoLogo from '../components/BanaoLogo';
 import {
   Plus,
   Search,
@@ -136,8 +136,8 @@ export default function ProjectsPage() {
     <div
       style={{
         minHeight: '100vh',
-        background: '#0a0a0b',
-        color: '#f0eff4',
+        background: '#08080d',
+        color: '#f2f2f8',
         display: 'flex',
         flexDirection: 'column',
         fontFamily: "'Inter', system-ui, sans-serif",
@@ -149,10 +149,10 @@ export default function ProjectsPage() {
           position: 'sticky',
           top: 0,
           zIndex: 40,
-          background: 'rgba(10, 10, 11, 0.9)',
+          background: 'rgba(8, 8, 13, 0.9)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          borderBottom: '1px solid #1e1e26',
+          borderBottom: '1px solid #181826',
         }}
       >
         <div
@@ -160,13 +160,27 @@ export default function ProjectsPage() {
             maxWidth: 1200,
             margin: '0 auto',
             padding: '0 24px',
-            height: 64,
+            height: 56,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <BanaoLogo size="md" />
+          {/* Brand */}
+          <Link
+            to="/"
+            style={{
+              fontFamily: "'Noto Sans Devanagari', sans-serif",
+              fontWeight: 700,
+              fontSize: '1.125rem',
+              letterSpacing: '-0.02em',
+              color: '#f2f2f8',
+              textDecoration: 'none',
+              lineHeight: 1,
+            }}
+          >
+            बनाओ
+          </Link>
 
           {/* Right: user + logout */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -174,21 +188,22 @@ export default function ProjectsPage() {
               <img
                 src={user.avatar}
                 alt={user.name || 'User'}
-                style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', border: '1px solid #26262e' }}
+                style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid #1f1f2e' }}
               />
             ) : (
               <div
                 style={{
-                  width: 30,
-                  height: 30,
+                  width: 28,
+                  height: 28,
                   borderRadius: '50%',
-                  background: '#7c5cfc',
+                  background: 'rgba(34,211,238,0.15)',
+                  border: '1px solid rgba(34,211,238,0.3)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '0.75rem',
+                  fontSize: '0.7rem',
                   fontWeight: 700,
-                  color: '#fff',
+                  color: '#67e8f9',
                   flexShrink: 0,
                 }}
               >
@@ -199,7 +214,7 @@ export default function ProjectsPage() {
             <span
               style={{
                 fontSize: '0.8125rem',
-                color: '#8a8a9a',
+                color: '#6b6b80',
                 fontWeight: 500,
                 display: 'none',
               }}
@@ -215,14 +230,14 @@ export default function ProjectsPage() {
                 padding: 6,
                 background: 'transparent',
                 border: 'none',
-                color: '#55555f',
+                color: '#4a4a5a',
                 cursor: 'pointer',
                 display: 'flex',
                 borderRadius: 6,
                 transition: 'color 0.15s ease',
               }}
               onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#55555f')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#4a4a5a')}
             >
               <LogOut size={15} />
             </button>
@@ -279,22 +294,22 @@ export default function ProjectsPage() {
             gap: 16,
             marginBottom: 36,
             paddingBottom: 28,
-            borderBottom: '1px solid #1e1e26',
+            borderBottom: '1px solid #181826',
           }}
         >
           <div>
             <h1
               style={{
-                fontSize: 'clamp(1.5rem, 3vw, 2rem)',
+                fontSize: 'clamp(1.375rem, 3vw, 1.875rem)',
                 fontWeight: 700,
                 letterSpacing: '-0.04em',
-                color: '#f0eff4',
+                color: '#f2f2f8',
                 marginBottom: 4,
               }}
             >
-              Projects
+              Your projects
             </h1>
-            <p style={{ fontSize: '0.875rem', color: '#8a8a9a' }}>
+            <p style={{ fontSize: '0.875rem', color: '#6b6b80' }}>
               Create and manage your React workspaces.
             </p>
           </div>
@@ -360,8 +375,8 @@ export default function ProjectsPage() {
               padding: '80px 0',
             }}
           >
-            <Loader2 size={24} style={{ color: '#7c5cfc', animation: 'spin 1s linear infinite' }} />
-            <span style={{ fontSize: '0.875rem', color: '#55555f' }}>Loading projects…</span>
+            <Loader2 size={24} style={{ color: '#22d3ee', animation: 'spin 1s linear infinite' }} />
+            <span style={{ fontSize: '0.875rem', color: '#4a4a5a' }}>Loading projects…</span>
           </div>
         ) : filteredProjects.length === 0 ? (
           <div
@@ -380,13 +395,13 @@ export default function ProjectsPage() {
                 width: 48,
                 height: 48,
                 borderRadius: 10,
-                background: '#111114',
-                border: '1px solid #26262e',
+                background: '#0d0d14',
+                border: '1px solid #1f1f2e',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: 16,
-                color: '#55555f',
+                color: '#4a4a5a',
               }}
             >
               <FolderKanban size={22} />
@@ -395,14 +410,14 @@ export default function ProjectsPage() {
               style={{
                 fontSize: '1rem',
                 fontWeight: 600,
-                color: '#f0eff4',
+                color: '#f2f2f8',
                 marginBottom: 6,
                 letterSpacing: '-0.02em',
               }}
             >
               {searchQuery ? `No results for "${searchQuery}"` : 'No projects yet'}
             </h3>
-            <p style={{ fontSize: '0.875rem', color: '#55555f', marginBottom: 24 }}>
+            <p style={{ fontSize: '0.875rem', color: '#4a4a5a', marginBottom: 24 }}>
               {searchQuery
                 ? 'Try a different search term.'
                 : 'Create your first project to get started.'}
@@ -467,13 +482,13 @@ export default function ProjectsPage() {
           >
             <Loader2
               size={28}
-              style={{ color: '#7c5cfc', animation: 'spin 1s linear infinite' }}
+              style={{ color: '#22d3ee', animation: 'spin 1s linear infinite' }}
             />
             <div>
-              <p style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#f0eff4', marginBottom: 4 }}>
+              <p style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#f2f2f8', marginBottom: 4 }}>
                 Starting sandbox
               </p>
-              <p style={{ fontSize: '0.8rem', color: '#55555f' }}>
+              <p style={{ fontSize: '0.8rem', color: '#4a4a5a' }}>
                 Setting up your isolated React environment…
               </p>
             </div>
@@ -503,8 +518,8 @@ export default function ProjectsPage() {
             style={{
               width: '100%',
               maxWidth: 440,
-              background: '#111114',
-              border: '1px solid #26262e',
+              background: '#0d0d14',
+              border: '1px solid #1f1f2e',
               borderRadius: 12,
               padding: '28px 24px',
               position: 'relative',
@@ -537,13 +552,13 @@ export default function ProjectsPage() {
                 fontSize: '1.125rem',
                 fontWeight: 700,
                 letterSpacing: '-0.03em',
-                color: '#f0eff4',
+                color: '#f2f2f8',
                 marginBottom: 4,
               }}
             >
               New project
             </h2>
-            <p style={{ fontSize: '0.8125rem', color: '#55555f', marginBottom: 24 }}>
+            <p style={{ fontSize: '0.8125rem', color: '#4a4a5a', marginBottom: 24 }}>
               Give your project a name to get started.
             </p>
 
@@ -608,7 +623,7 @@ export default function ProjectsPage() {
       {/* ── Footer ─────────────────────────────────── */}
       <footer
         style={{
-          borderTop: '1px solid #1e1e26',
+          borderTop: '1px solid #181826',
           padding: '16px 24px',
           maxWidth: 1200,
           margin: '0 auto',
@@ -620,8 +635,20 @@ export default function ProjectsPage() {
           gap: 8,
         }}
       >
-        <BanaoLogo size="sm" />
-        <span style={{ fontSize: '0.75rem', color: '#55555f' }}>
+        <Link
+          to="/"
+          style={{
+            fontFamily: "'Noto Sans Devanagari', sans-serif",
+            fontWeight: 700,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.02em',
+            color: '#4a4a5a',
+            textDecoration: 'none',
+          }}
+        >
+          बनाओ
+        </Link>
+        <span style={{ fontSize: '0.75rem', color: '#4a4a5a' }}>
           React · Vite · Isolated sandbox
         </span>
       </footer>
@@ -646,15 +673,15 @@ function ProjectCard({ project, onOpen, onDelete }) {
       style={{
         padding: '20px',
         borderRadius: 10,
-        border: `1px solid ${hovered ? '#36363f' : '#26262e'}`,
-        background: hovered ? '#111114' : '#0e0e11',
+        border: `1px solid ${hovered ? '#2a2a3e' : '#1f1f2e'}`,
+        background: hovered ? '#0d0d14' : '#0a0a12',
         cursor: 'pointer',
-        transition: 'all 0.15s ease',
+        transition: 'all 0.2s ease',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
         position: 'relative',
-        boxShadow: hovered ? '0 8px 24px rgba(0,0,0,0.3)' : 'none',
+        boxShadow: hovered ? '0 8px 28px rgba(0,0,0,0.4)' : 'none',
       }}
     >
       {/* Top row */}
@@ -664,8 +691,8 @@ function ProjectCard({ project, onOpen, onDelete }) {
             width: 34,
             height: 34,
             borderRadius: 8,
-            background: hovered ? 'rgba(124, 92, 252, 0.1)' : '#18181c',
-            border: `1px solid ${hovered ? 'rgba(124, 92, 252, 0.25)' : '#26262e'}`,
+            background: hovered ? 'rgba(34, 211, 238, 0.08)' : '#111119',
+            border: `1px solid ${hovered ? 'rgba(34, 211, 238, 0.2)' : '#1f1f2e'}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -673,7 +700,7 @@ function ProjectCard({ project, onOpen, onDelete }) {
             transition: 'all 0.15s ease',
           }}
         >
-          <Code2 size={15} style={{ color: hovered ? '#9d7fff' : '#55555f', transition: 'color 0.15s ease' }} />
+          <Code2 size={15} style={{ color: hovered ? '#22d3ee' : '#4a4a5a', transition: 'color 0.15s ease' }} />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -702,14 +729,14 @@ function ProjectCard({ project, onOpen, onDelete }) {
               padding: 4,
               background: 'transparent',
               border: 'none',
-              color: '#55555f',
+              color: '#4a4a5a',
               cursor: 'pointer',
               borderRadius: 4,
               display: 'flex',
               transition: 'color 0.15s ease',
             }}
             onMouseEnter={(e) => { e.stopPropagation(); e.currentTarget.style.color = '#f87171'; }}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#55555f')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#4a4a5a')}
           >
             <Trash2 size={13} />
           </button>
@@ -722,7 +749,7 @@ function ProjectCard({ project, onOpen, onDelete }) {
           style={{
             fontSize: '0.9375rem',
             fontWeight: 600,
-            color: '#f0eff4',
+            color: '#f2f2f8',
             letterSpacing: '-0.02em',
             marginBottom: 4,
             lineHeight: 1.3,
@@ -735,7 +762,7 @@ function ProjectCard({ project, onOpen, onDelete }) {
             display: 'flex',
             alignItems: 'center',
             gap: 4,
-            color: '#55555f',
+            color: '#4a4a5a',
             fontSize: '0.75rem',
           }}
         >
@@ -758,9 +785,9 @@ function ProjectCard({ project, onOpen, onDelete }) {
               borderRadius: 4,
               fontSize: '0.7rem',
               fontWeight: 500,
-              background: '#18181c',
-              border: '1px solid #26262e',
-              color: '#8a8a9a',
+              background: '#111119',
+              border: '1px solid #1f1f2e',
+              color: '#6b6b80',
               letterSpacing: '0.01em',
             }}
           >
@@ -776,10 +803,10 @@ function ProjectCard({ project, onOpen, onDelete }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           paddingTop: 10,
-          borderTop: '1px solid #1e1e26',
+          borderTop: '1px solid #181826',
         }}
       >
-        <span style={{ fontSize: '0.72rem', color: '#55555f', fontFamily: 'monospace' }}>
+        <span style={{ fontSize: '0.72rem', color: '#4a4a5a', fontFamily: 'monospace' }}>
           {project._id.substring(0, 10)}…
         </span>
         <div
@@ -789,7 +816,7 @@ function ProjectCard({ project, onOpen, onDelete }) {
             gap: 4,
             fontSize: '0.78rem',
             fontWeight: 600,
-            color: hovered ? '#9d7fff' : '#55555f',
+            color: hovered ? '#22d3ee' : '#4a4a5a',
             transition: 'color 0.15s ease',
           }}
         >

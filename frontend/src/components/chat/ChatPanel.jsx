@@ -27,10 +27,10 @@ export function ChatPanel() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-surface">
-      <div className="h-12 border-b border-border-subtle flex items-center px-4 shrink-0">
+    <div className="flex flex-col h-full" style={{ background: '#0d0d14' }}>
+      <div className="h-12 border-b border-[#1f1f2e] flex items-center px-4 shrink-0">
         <div className="flex items-center gap-2 font-medium">
-          <Sparkles size={16} className="text-primary" />
+          <Sparkles size={16} style={{ color: '#22d3ee' }} />
           Banao Assistant
         </div>
       </div>
@@ -38,10 +38,10 @@ export function ChatPanel() {
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
         {messages.map((msg) => (
           <div key={msg.id} className={cn(
-            "p-3 rounded-lg max-w-[90%] whitespace-pre-wrap break-words",
-            msg.role === 'user' ? "bg-surface-raised border border-border-subtle self-end text-text-main" :
+            "p-3 rounded-lg max-w-[90%] whitespace-pre-wrap break-words text-sm",
+            msg.role === 'user' ? "bg-[#111119] border border-[#1f1f2e] self-end text-[#f2f2f8]" :
             msg.role === 'error' ? "bg-red-500/10 border border-red-500/20 text-red-400 self-start" :
-            "bg-primary/10 border border-primary/20 text-text-main self-start"
+            "bg-[#0a1a1f] border border-[#1a3040] text-[#f2f2f8] self-start"
           )}>
             {msg.content}
           </div>
@@ -49,8 +49,8 @@ export function ChatPanel() {
         {isStreaming && <ThinkingStream />}
       </div>
 
-      <div className="p-4 border-t border-border-subtle bg-surface-raised shrink-0">
-        <div className="relative flex flex-col gap-2 bg-surface border border-border-subtle rounded-lg p-2 focus-within:border-primary transition-colors">
+      <div className="p-4 border-t border-[#1f1f2e] shrink-0" style={{ background: '#111119' }}>
+        <div className="relative flex flex-col gap-2 bg-[#0d0d14] border border-[#1f1f2e] rounded-lg p-2 focus-within:border-[rgba(34,211,238,0.4)] transition-colors">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -68,7 +68,7 @@ export function ChatPanel() {
                 <StopCircle size={16} /> Stop
               </button>
             ) : (
-              <button onClick={handleSend} disabled={!input.trim()} className="p-1.5 bg-primary text-white rounded hover:bg-opacity-90 disabled:opacity-50 flex items-center gap-1 px-3">
+              <button onClick={handleSend} disabled={!input.trim()} className="p-1.5 bg-[#22d3ee]/20 text-[#22d3ee] hover:bg-[#22d3ee]/30 border border-[#22d3ee]/20 rounded disabled:opacity-50 flex items-center gap-1 px-3">
                 <Send size={16} /> Send
               </button>
             )}

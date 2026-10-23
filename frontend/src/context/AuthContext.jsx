@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { getCurrentUser, loginWithGoogle, logoutUser, demoGoogleLogin } from '../services/authService';
+import { getCurrentUser, loginWithGoogle, logoutUser } from '../services/authService';
 
 const AuthContext = createContext(null);
 
@@ -27,12 +27,6 @@ export function AuthProvider({ children }) {
     loginWithGoogle();
   };
 
-  const handleDemoGoogleLogin = (customData) => {
-    const loggedUser = demoGoogleLogin(customData);
-    setUser(loggedUser);
-    return loggedUser;
-  };
-
   const handleLogout = async () => {
     await logoutUser();
     setUser(null);
@@ -45,7 +39,6 @@ export function AuthProvider({ children }) {
         isAuthenticated: !!user,
         isLoading,
         loginWithGoogle: handleLoginWithGoogle,
-        demoGoogleLogin: handleDemoGoogleLogin,
         logout: handleLogout,
         checkAuth,
       }}

@@ -2,28 +2,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
 
 @theme {
-  /* Purple accent — used sparingly */
-  --color-primary: #7c5cfc;
-  --color-primary-hover: #6d4ff0;
+  /* Cyan / blue accent */
+  --color-primary: #22d3ee;
+  --color-primary-hover: #06b6d4;
 
   /* Backgrounds */
-  --color-canvas: #0a0a0b;
-  --color-surface: #111114;
-  --color-surface-raised: #18181c;
-  --color-surface-overlay: #1e1e24;
-  --color-surface-dim: #0e0e11;
+  --color-canvas: #08080d;
+  --color-surface: #0d0d14;
+  --color-surface-raised: #111119;
+  --color-surface-overlay: #16161f;
+  --color-surface-dim: #08080d;
 
   /* Borders */
-  --color-border: #26262e;
-  --color-border-subtle: #1e1e26;
-  --color-border-accent: rgba(124, 92, 252, 0.35);
+  --color-border: #1f1f2e;
+  --color-border-subtle: #181826;
+  --color-border-accent: rgba(34, 211, 238, 0.25);
 
   /* Text */
-  --color-text-primary: #f0eff4;
-  --color-text-secondary: #8a8a9a;
-  --color-text-tertiary: #55555f;
-  --color-text-main: #f0eff4;
-  --color-text-muted: #8a8a9a;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #b8b8c4;
+  --color-text-tertiary: #4a4a5a;
+  --color-text-main: #f2f2f8;
+  --color-text-muted: #6b6b80;
 
   /* Typography */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -35,8 +35,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
-  @apply bg-[#0a0a0b] text-[#f0eff4] antialiased m-0 p-0;
+  background: #08080d;
+  color: #f2f2f8;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -44,19 +47,19 @@ body {
 
 /* ── Card surfaces ─────────────────────────────── */
 .card {
-  background: #111114;
-  border: 1px solid #26262e;
-  border-radius: 12px;
+  background: #0d0d14;
+  border: 1px solid #1f1f2e;
+  border-radius: 10px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card:hover {
-  border-color: #36363f;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  border-color: #2a2a3e;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
 .card-accent:hover {
-  border-color: rgba(124, 92, 252, 0.4);
+  border-color: rgba(34, 211, 238, 0.3);
 }
 
 /* ── Buttons ────────────────────────────────────── */
@@ -69,18 +72,19 @@ body {
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #fff;
-  background: #7c5cfc;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #08080d;
+  background: #f5f5f7;
+  border: none;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
   letter-spacing: -0.01em;
+  text-decoration: none;
 }
 
 .btn-primary:hover {
-  background: #6d4ff0;
+  background: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(124, 92, 252, 0.3);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
 }
 
 .btn-primary:active {
@@ -96,18 +100,18 @@ body {
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #8a8a9a;
+  color: #b8b8c4;
   background: transparent;
-  border: 1px solid #26262e;
+  border: 1px solid #1f1f2e;
   cursor: pointer;
   transition: all 0.15s ease;
   letter-spacing: -0.01em;
 }
 
 .btn-ghost:hover {
-  color: #f0eff4;
-  border-color: #36363f;
-  background: #111114;
+  color: #f2f2f8;
+  border-color: #2a2a3e;
+  background: #111119;
 }
 
 /* ── Google button ──────────────────────────────── */
@@ -121,36 +125,36 @@ body {
   border-radius: 8px;
   font-size: 0.9375rem;
   font-weight: 500;
-  color: #f0eff4;
-  background: #18181c;
-  border: 1px solid #26262e;
+  color: #f2f2f8;
+  background: #111119;
+  border: 1px solid #1f1f2e;
   cursor: pointer;
   transition: all 0.15s ease;
   letter-spacing: -0.01em;
 }
 
 .btn-google:hover {
-  background: #1e1e24;
-  border-color: #36363f;
+  background: #16161f;
+  border-color: #2a2a3e;
 }
 
 /* ── Inputs ─────────────────────────────────────── */
 .input {
   width: 100%;
-  background: #111114;
-  border: 1px solid #26262e;
+  background: #0d0d14;
+  border: 1px solid #1f1f2e;
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 0.875rem;
-  color: #f0eff4;
+  color: #f2f2f8;
   transition: border-color 0.15s ease;
   outline: none;
   font-family: inherit;
 }
 
-.input::placeholder { color: #55555f; }
+.input::placeholder { color: #4a4a5a; }
 
-.input:focus { border-color: rgba(124, 92, 252, 0.5); }
+.input:focus { border-color: rgba(34, 211, 238, 0.4); }
 
 /* ── Badge / Tag ────────────────────────────────── */
 .badge {
@@ -158,19 +162,19 @@ body {
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  border-radius: 99px;
+  border-radius: 6px;
   font-size: 0.7rem;
   font-weight: 500;
   letter-spacing: 0.02em;
-  border: 1px solid #26262e;
-  color: #8a8a9a;
-  background: #111114;
+  border: 1px solid #1f1f2e;
+  color: #6b6b80;
+  background: #0d0d14;
 }
 
-.badge-purple {
-  border-color: rgba(124, 92, 252, 0.3);
-  color: #b39fff;
-  background: rgba(124, 92, 252, 0.08);
+.badge-cyan {
+  border-color: rgba(34, 211, 238, 0.2);
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.06);
 }
 
 /* ── Devanagari wordmark ────────────────────────── */
@@ -183,11 +187,11 @@ body {
 /* ── Custom Scrollbar ───────────────────────────── */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #26262e; border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #36363f; }
+::-webkit-scrollbar-thumb { background: #1f1f2e; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #2a2a3e; }
 
 /* ── Selection ──────────────────────────────────── */
-::selection { background: rgba(124, 92, 252, 0.25); color: #fff; }
+::selection { background: rgba(34, 211, 238, 0.2); color: #fff; }
 
 /* ── Subtle dot grid ────────────────────────────── */
 .dot-grid {
@@ -195,37 +199,48 @@ body {
   background-size: 28px 28px;
 }
 
-/* ── Legacy compat (workspace/chat still uses these) */
+/* ── Glass surfaces (workspace/chat) */
 .neo-glass {
-  background: rgba(17, 17, 20, 0.85);
+  background: rgba(13, 13, 20, 0.85);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid #26262e;
+  border: 1px solid #1f1f2e;
 }
 
 .neo-glass-overlay {
-  background: rgba(24, 24, 28, 0.9);
+  background: rgba(17, 17, 25, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid #26262e;
+  border: 1px solid #1f1f2e;
 }
 
 .btn-primary-gradient {
-  background: #7c5cfc;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #f5f5f7;
+  color: #08080d;
+  border: none;
   transition: all 0.15s ease;
 }
 
 .btn-primary-gradient:hover {
-  background: #6d4ff0;
+  background: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(124, 92, 252, 0.3);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
 }
 
 /* kept for workspace tabs */
 .bg-grid-pattern {
   background-size: 40px 40px;
   background-image:
-    linear-gradient(to right, rgba(38, 38, 46, 0.3) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(38, 38, 46, 0.3) 1px, transparent 1px);
+    linear-gradient(to right, rgba(31, 31, 46, 0.3) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 31, 46, 0.3) 1px, transparent 1px);
+}
+
+/* ── Fade in animation ──────────────────────────── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.4s ease forwards;
 }

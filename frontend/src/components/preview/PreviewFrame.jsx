@@ -129,7 +129,7 @@ export function PreviewFrame({ podReady = false }) {
         </div>
 
         {/* Device switcher */}
-        <div className="flex items-center gap-1 bg-[#18181c] border border-[#26262e] rounded p-1">
+        <div className="flex items-center gap-1 bg-[#111119] border border-[#1f1f2e] rounded p-1">
           {[
             { id: 'desktop', Icon: Monitor },
             { id: 'tablet',  Icon: Tablet },
@@ -140,7 +140,7 @@ export function PreviewFrame({ podReady = false }) {
               onClick={() => setDevice(id)}
               className={cn(
                 'p-1 rounded transition-colors',
-                device === id ? 'bg-[#111114] text-[#7c5cfc]' : 'text-[#8a8a9a] hover:text-[#f0eff4]'
+                device === id ? 'bg-[#0d0d14] text-[#22d3ee]' : 'text-[#6b7280] hover:text-[#f2f2f8]'
               )}
             >
               <Icon size={14} />
@@ -157,17 +157,17 @@ export function PreviewFrame({ podReady = false }) {
         >
           {/* Loading overlay — opaque so proxy errors never bleed through */}
           {!isFullyLoaded && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#0e0e11] gap-3 select-none">
-              <Loader2 className="w-7 h-7 animate-spin text-[#7c5cfc] opacity-80" />
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#08080d] gap-3 select-none">
+              <Loader2 className="w-7 h-7 animate-spin text-[#22d3ee] opacity-80" />
               <div className="text-center px-4">
-                <p className="text-sm font-medium text-[#f0eff4]">
+                <p className="text-sm font-medium text-[#f2f2f8]">
                   {!podReady
                     ? 'Initialising sandbox…'
                     : !serverReady
                     ? 'Starting dev server…'
                     : 'Loading preview…'}
                 </p>
-                <p className="text-xs text-[#8a8a9a] mt-1">
+                <p className="text-xs text-[#6b7280] mt-1">
                   {!podReady
                     ? 'Your React environment is being created'
                     : !serverReady
@@ -177,7 +177,7 @@ export function PreviewFrame({ podReady = false }) {
                 {showRetryOption && (
                   <button
                     onClick={handleRefresh}
-                    className="mt-4 px-3 py-1.5 text-xs bg-[#18181c] hover:bg-[#1e1e24] text-[#7c5cfc] border border-[#26262e] rounded-md transition-colors inline-flex items-center gap-1.5"
+                    className="mt-4 px-3 py-1.5 text-xs bg-[#111119] hover:bg-[#16161f] text-[#22d3ee] border border-[#1f1f2e] rounded-md transition-colors inline-flex items-center gap-1.5"
                   >
                     <RefreshCw size={12} />
                     Retry connection

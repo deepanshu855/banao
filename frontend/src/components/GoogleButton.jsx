@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
 
 export default function GoogleButton({
   text = 'Continue with Google',
   className = '',
-  onSuccessRedirect = '/projects',
-  showDevOption = true,
 }) {
-  const { loginWithGoogle, demoGoogleLogin } = useAuth();
+  const { loginWithGoogle } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const navigate = useNavigate();
 
   const handleGoogleClick = () => {
     setIsSubmitting(true);
@@ -23,21 +19,8 @@ export default function GoogleButton({
     }
   };
 
-  const handleInstantDemo = (e) => {
-    e.stopPropagation();
-    setIsSubmitting(true);
-    setTimeout(() => {
-      demoGoogleLogin({
-        name: 'Deepanshu Sharma',
-        email: 'deepanshu@banao.ai',
-      });
-      setIsSubmitting(false);
-      navigate(onSuccessRedirect);
-    }, 400);
-  };
-
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <button
         type="button"
         onClick={handleGoogleClick}
@@ -51,7 +34,7 @@ export default function GoogleButton({
         {isSubmitting ? (
           <Loader2
             size={18}
-            style={{ color: '#7c5cfc', animation: 'spin 1s linear infinite', flexShrink: 0 }}
+            style={{ color: '#22d3ee', animation: 'spin 1s linear infinite', flexShrink: 0 }}
           />
         ) : (
           <svg width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
@@ -71,29 +54,6 @@ export default function GoogleButton({
           {isSubmitting ? 'Connecting…' : text}
         </span>
       </button>
-
-      {showDevOption && (
-        <button
-          type="button"
-          onClick={handleInstantDemo}
-          style={{
-            background: 'none',
-            border: 'none',
-            fontSize: '0.75rem',
-            color: '#55555f',
-            cursor: 'pointer',
-            textDecoration: 'underline',
-            textDecorationStyle: 'dotted',
-            textUnderlineOffset: 3,
-            transition: 'color 0.15s ease',
-            paddingTop: 4,
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#8a8a9a')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#55555f')}
-        >
-          Dev: instant demo login
-        </button>
-      )}
 
       {/* Spin keyframe (same as ProjectsPage, isolated) */}
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
