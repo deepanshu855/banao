@@ -5,6 +5,7 @@ WORKDIR /workspace
 COPY package*.json ./
 RUN npm install
 COPY . .
+RUN ./node_modules/.bin/vite optimize
 
 EXPOSE 5173
 CMD ["npm", "run", "dev"]

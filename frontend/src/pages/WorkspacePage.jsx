@@ -32,24 +32,21 @@ export default function WorkspacePage() {
   useEffect(() => {
     if (!sandboxId || podReady) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
+    let retry;
 
     const poll = async () => {
-      while (!cancelled) {
-        const success = await refreshFiles();
-        if (success === true) {
-          if (!cancelled) setPodReady(true);
-          return;
-        }
-        // Wait 1 second before next attempt
-        await new Promise((r) => setTimeout(r, 1000));
-      }
+      const success = await refreshFiles({ signal: controller.signal, timeout: 5000 });
+      if (controller.signal.aborted) return;
+      if (success) setPodReady(true);
+      else retry = setTimeout(poll, 1000);
     };
 
     poll();
 
     return () => {
-      cancelled = true;
+      controller.abort();
+      clearTimeout(retry);
     };
   }, [sandboxId, podReady, refreshFiles]);
 

@@ -64,6 +64,13 @@ build:
       docker:
         dockerfile: dockerfile
 
+resourceSelector:
+  allow:
+    - groupKind: Deployment.apps
+      image:
+        - ".*"
+        - ".spec.template.spec.containers.*.env.*.value"
+
 manifests:
   rawYaml:
     - k8s/sandbox-deployment.yml

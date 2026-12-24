@@ -34,53 +34,48 @@ export function PreviewFrame({ podReady = false }) {
     } catch (e) {}
   }
 
-  // Poll the preview URL once podReady is true to ensure Vite is up before loading iframe
+  // Probe Vite independently of the file tree. A HEAD avoids downloading HTML twice.
   useEffect(() => {
-    if (!podReady || !previewUrl || serverReady) return;
+    if (!previewUrl || serverReady) return;
 
-    let cancelled = false;
-    let attempts = 0;
+    const controller = new AbortController();
+    let retry;
+    let networkFailures = 0;
 
     const checkServer = async () => {
-      attempts++;
       try {
-        const res = await fetch(previewUrl, { cache: 'no-store' });
-        // Status 200..399 indicates Vite is up and serving HTML
-        if (res.status >= 200 && res.status < 400) {
-          if (!cancelled) {
-            setServerReady(true);
-          }
+        const res = await fetch(previewUrl, {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+        });
+        if (controller.signal.aborted) return;
+        networkFailures = 0;
+        if (res.ok) {
+          setServerReady(true);
           return;
         }
       } catch (err) {
-        // Proxy not ready or connection refused, keep polling
-      }
-
-      // Safety fallback: after 6 attempts (~9s) if fetch was blocked (e.g. CORS/extension),
-      // mark serverReady so the iframe can mount
-      if (attempts >= 6) {
-        if (!cancelled) {
+        if (controller.signal.aborted) return;
+        // An iframe can still navigate when the browser blocks a cross-origin fetch.
+        if (podReady && err.name === 'TypeError' && ++networkFailures >= 6) {
           setServerReady(true);
+          return;
         }
-        return;
       }
-
-      if (!cancelled) {
-        setTimeout(checkServer, 1500);
-      }
+      retry = setTimeout(checkServer, 1000);
     };
 
     checkServer();
 
     // Show manual retry button if taking longer than 8 seconds
     const slowTimer = setTimeout(() => {
-      if (!cancelled && !serverReady) {
-        setShowRetryOption(true);
-      }
+      setShowRetryOption(true);
     }, 8000);
 
     return () => {
-      cancelled = true;
+      controller.abort();
+      clearTimeout(retry);
       clearTimeout(slowTimer);
     };
   }, [podReady, previewUrl, serverReady]);
@@ -96,7 +91,7 @@ export function PreviewFrame({ podReady = false }) {
     setIframeLoaded(true);
   };
 
-  const isFullyLoaded = podReady && serverReady && iframeLoaded;
+  const isFullyLoaded = serverReady && iframeLoaded;
 
   return (
     <div className="flex flex-col h-full bg-[#0a0a0b]">

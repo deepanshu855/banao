@@ -3,6 +3,7 @@ import chokidar from 'chokidar';
 import { S3Client, PutObjectCommand, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
 import fs from 'fs';
 import path from 'path';
+import { pipeline } from 'node:stream/promises';
 
 const s3Client = new S3Client({
     region: process.env.AWS_REGION,
@@ -28,10 +29,8 @@ async function checkS3ForFiles() {
 
 async function downloadFilesFromS3(s3Objects) {
     console.log("Found existing files in S3. Syncing to local directory...");
-    for (const file of s3Objects) {
-        // Skip if it is a directory placeholder
-        if (file.Key.endsWith('/')) continue;
-
+    const files = s3Objects.filter(file => !file.Key.endsWith('/'));
+    async function download(file) {
         const getCommand = new GetObjectCommand({
             Bucket: bucketName,
             Key: file.Key
@@ -44,16 +43,15 @@ async function downloadFilesFromS3(s3Objects) {
         // Ensure the local directory structure exists
         fs.mkdirSync(path.dirname(localFilePath), { recursive: true });
 
-        const writeStream = fs.createWriteStream(localFilePath);
-        getResponse.Body.pipe(writeStream);
-
-        await new Promise((resolve, reject) => {
-            writeStream.on('finish', resolve);
-            writeStream.on('error', reject);
-        });
+        await pipeline(getResponse.Body, fs.createWriteStream(localFilePath));
 
         console.log(`Downloaded ${file.Key} to ${localFilePath}`);
     }
+    const pending = files.values();
+    async function worker() {
+        for (const file of pending) await download(file);
+    }
+    await Promise.all(Array.from({ length: Math.min(6, files.length) }, worker));
 }
 
 async function uploadFileToS3(filePath) {
@@ -114,8 +112,10 @@ async function init() {
         }
 
         startWatcher(hasFiles);
+        await fs.promises.writeFile('/tmp/banao-workspace-ready', '');
     } catch (error) {
         console.error("Error during initialization:", error);
+        process.exitCode = 1;
     }
 }
 

@@ -18,7 +18,7 @@ export const createPod = async (sandboxId, projectId) => {
       initContainers: [
         {
           name: "init-container",
-          image: "template",
+          image: process.env.TEMPLATE_IMAGE || "template",
           imagePullPolicy: "IfNotPresent",
           command: ["sh", "-c", "cp -r /workspace/. /seed/"],
           volumeMounts: [
@@ -28,53 +28,16 @@ export const createPod = async (sandboxId, projectId) => {
             },
           ],
         },
-      ],
-      containers: [
         {
-          image: "template",
-          imagePullPolicy: "IfNotPresent",
-          name: "sandbox-container",
-          ports: [{ containerPort: 5173, name: "http" }],
-          resources: {
-            limits: { cpu: "250m", memory: "256Mi" },
-            requests: { cpu: "50m", memory: "128Mi" },
-          },
-          volumeMounts: [
-            {
-              name: "workspace-volumes",
-              mountPath: "/workspace",
-            },
-          ],
-        },
-        {
-          image: "agent",
-          imagePullPolicy: "IfNotPresent",
-          name: "agent-container",
-          ports: [{ containerPort: 3000, name: "http" }],
-          readinessProbe: {
-            httpGet: {
-              path: "/",
-              port: 3000,
-            },
-            initialDelaySeconds: 1,
-            periodSeconds: 2,
-          },
-          resources: {
-            limits: { cpu: "250m", memory: "256Mi" },
-            requests: { cpu: "50m", memory: "128Mi" },
-          },
-          volumeMounts: [
-            {
-              name: "workspace-volumes",
-              mountPath: "/workspace",
-            },
-          ],
-        },
-        {
-          image: "sync-agent",
+          image: process.env.SYNC_AGENT_IMAGE || "sync-agent",
+          restartPolicy: "Always",
           imagePullPolicy: "IfNotPresent",
           name: "sync-agent-container",
-          ports: [{ containerPort: 4000, name: "http" }],
+          startupProbe: {
+            exec: { command: ["test", "-f", "/tmp/banao-workspace-ready"] },
+            periodSeconds: 1,
+            failureThreshold: 600,
+          },
           resources: {
             limits: { cpu: "250m", memory: "256Mi" },
             requests: { cpu: "50m", memory: "128Mi" },
@@ -116,6 +79,49 @@ export const createPod = async (sandboxId, projectId) => {
                   key: "AWS_REGION",
                 },
               },
+            },
+          ],
+        },
+      ],
+      containers: [
+        {
+          image: process.env.TEMPLATE_IMAGE || "template",
+          imagePullPolicy: "IfNotPresent",
+          name: "sandbox-container",
+          ports: [{ containerPort: 5173, name: "http" }],
+          resources: {
+            limits: { cpu: "2", memory: "256Mi" },
+            requests: { cpu: "50m", memory: "128Mi" },
+          },
+          volumeMounts: [
+            {
+              name: "workspace-volumes",
+              mountPath: "/workspace",
+            },
+          ],
+        },
+        {
+          image: "agent",
+          imagePullPolicy: "IfNotPresent",
+          name: "agent-container",
+          command: ["node", "server.js"],
+          ports: [{ containerPort: 3000, name: "http" }],
+          readinessProbe: {
+            httpGet: {
+              path: "/",
+              port: 3000,
+            },
+            initialDelaySeconds: 1,
+            periodSeconds: 2,
+          },
+          resources: {
+            limits: { cpu: "1", memory: "256Mi" },
+            requests: { cpu: "50m", memory: "128Mi" },
+          },
+          volumeMounts: [
+            {
+              name: "workspace-volumes",
+              mountPath: "/workspace",
             },
           ],
         },

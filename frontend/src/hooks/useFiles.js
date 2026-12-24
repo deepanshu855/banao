@@ -8,10 +8,11 @@ export function useFiles() {
   const { files, setFiles, fileContents, setFileContents, openFiles, setOpenFiles, activeFile, setActiveFile } = useContext(FileContext);
   const { sandboxId } = useContext(SandboxContext);
 
-  const refreshFiles = useCallback(async () => {
+  const refreshFiles = useCallback(async ({ signal, timeout } = {}) => {
     if (!sandboxId) return false;
     try {
-      const paths = await listFiles(sandboxId);
+      const paths = await listFiles(sandboxId, { signal, timeout });
+      if (signal?.aborted) return false;
       const tree = buildFileTree(paths);
       setFiles(tree);
       return true;

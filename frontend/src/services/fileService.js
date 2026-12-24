@@ -6,10 +6,10 @@ import { getAgentBaseUrl } from '../utils/urlBuilders';
  * @param {string} sandboxId 
  * @returns {Promise<string[]>}
  */
-export async function listFiles(sandboxId) {
+export async function listFiles(sandboxId, options) {
   if (!sandboxId) throw new Error("sandboxId is missing");
   const url = getAgentBaseUrl(sandboxId) + '/list-files';
-  const response = await axios.get(url);
+  const response = await axios.get(url, options);
   return response.data.files || [];
 }
 

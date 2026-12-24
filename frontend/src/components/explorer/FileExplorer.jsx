@@ -87,7 +87,7 @@ export function FileExplorer({ podReady = false }) {
       <div className="h-12 border-b border-border-subtle flex items-center justify-between px-4 shrink-0 font-medium">
         <span>Files</span>
         <button
-          onClick={refreshFiles}
+          onClick={() => refreshFiles()}
           disabled={!podReady}
           className="p-1 hover:bg-surface-overlay rounded text-text-muted hover:text-text-main disabled:opacity-40 disabled:cursor-not-allowed"
           title="Refresh file tree"
