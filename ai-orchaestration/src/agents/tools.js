@@ -102,20 +102,10 @@ export const updateFiles = tool(
     const paths = updates.map(update => update.file);
     writer(progress("Updating files...", paths));
 
-    const response = await axios.patch(
-      `http://sandbox-service-${config.context.projectID}:3000/update-files`,
-      {
-        updates,
-      },
-      { signal: config.signal },
-    );
-
-    if (response.data.results.some(result => Object.values(result).some(value => value !== "File updated successfully"))) {
-      throw new Error("Could not update all requested files.");
-    }
+    await config.context.writeFiles(updates);
     writer(progress("Files updated successfully.", paths));
 
-    return JSON.stringify(response.data.results);
+    return JSON.stringify({ updated: paths });
   },
   {
     name: "update_files",

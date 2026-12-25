@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
 const projectSchema= new mongoose.Schema({
+    activeRun: String,
+    runExpires: Date,
     title: {
         type: String,
         default: "Untitled Project",

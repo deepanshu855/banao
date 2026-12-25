@@ -14,6 +14,7 @@ export const createService = async (sandboxId) => {
         sandboxId: sandboxId,
       },
       ports: [
+        { name: "workspace-ops", port: 3001, targetPort: 3001, protocol: "TCP" },
         {
           name: "http",
           port: 80,

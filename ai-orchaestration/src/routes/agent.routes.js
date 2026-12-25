@@ -6,19 +6,24 @@ const agentRouter = Router();
 agentRouter.post("/invoke", async (req, res) => {
   const controller = new AbortController();
   res.once("close", () => controller.abort());
+  let lease, heartbeat;
+  const writes = new Set();
+  const headers = {};
+  async function finish() {
+    clearInterval(heartbeat);
+    if (!lease) return;
+    await Promise.allSettled([...writes]);
+    const result = await fetch(lease, { method: "DELETE", headers, redirect: "error" });
+    if (result.ok) lease = null;
+  }
   try {
     const { message, projectID } = req.body;
     if (typeof message !== "string" || !message.trim() || typeof projectID !== "string" ||
         !/^[a-z0-9-]{1,63}$/.test(projectID)) {
       return res.status(400).json({ error: "Invalid project or request." });
     }
-    const headers = {};
     if (req.headers.cookie) headers.cookie = req.headers.cookie;
     if (req.headers.authorization) headers.authorization = req.headers.authorization;
-    const access = await fetch(`http://sandbox-service/api/sandbox/${projectID}/access`, {
-      headers, signal: controller.signal, redirect: "error",
-    });
-    if (!access.ok) return res.sendStatus(access.status);
     const messages = [{ role: "user", content: message }];
     const context = { projectID };
     if (req.body.resume === true) {
@@ -26,6 +31,27 @@ agentRouter.post("/invoke", async (req, res) => {
       if (messages[0].role === "system") messages[0].content += " " + instruction;
       else messages.unshift({ role: "system", content: instruction });
     }
+    const runs = `http://sandbox-service/api/sandbox/${projectID}/workspace/runs`;
+    const started = await fetch(runs, { method: "POST", headers, redirect: "error" });
+    if (!started.ok) return res.sendStatus(started.status);
+    lease = runs + "/" + (await started.json()).run;
+    controller.signal.throwIfAborted();
+    context.writeFiles = async updates => {
+      controller.signal.throwIfAborted();
+      const write = fetch(lease + "/write", {
+        method: "POST", headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ updates }), redirect: "error",
+      });
+      writes.add(write);
+      try {
+        if (!(await write).ok) throw new Error("File update failed.");
+      } finally { writes.delete(write); }
+    };
+    heartbeat = setInterval(async () => {
+      try {
+        if (!(await fetch(lease + "/heartbeat", { method: "POST", headers, redirect: "error" })).ok) controller.abort();
+      } catch { controller.abort(); }
+    }, 30000);
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
@@ -44,6 +70,7 @@ agentRouter.post("/invoke", async (req, res) => {
       if (typeof chunk === "string") res.write(`data: ${chunk.replace(/[\r\n]/g, " ")}\n\n`);
     }
 
+    await finish();
     res.write(`event: done\ndata: {}\n\n`);
 
     res.end();
@@ -56,6 +83,8 @@ agentRouter.post("/invoke", async (req, res) => {
         error: "Failed to invoke agent",
       });
     }
+  } finally {
+    await finish().catch(() => {});
   }
 });
 

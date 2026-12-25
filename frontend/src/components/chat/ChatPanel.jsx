@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useChat } from '../../hooks/useChat';
+import { useSandbox } from '../../hooks/useSandbox';
+import axiosClient from '../../services/axiosClient';
 import { useFiles } from '../../hooks/useFiles';
 import { Sparkles, StopCircle, Paperclip, Send } from 'lucide-react';
 import { ThinkingStream } from './ThinkingStream';
@@ -9,8 +11,24 @@ export function ChatPanel() {
   const { messages, sendMessage, isStreaming, stopStreaming, pending, continueRun } = useChat();
   const { reloadOpenFiles, refreshFiles } = useFiles();
   const [input, setInput] = useState('');
+  const { sandboxId } = useSandbox();
+  const [undoing, setUndoing] = useState(false);
+  const [undoStatus, setUndoStatus] = useState('');
 
   const onFilesUpdated = () => { refreshFiles(); reloadOpenFiles(); };
+  async function undo() {
+    if (undoing || isStreaming) return;
+    setUndoing(true);
+    setUndoStatus('');
+    try {
+      await axiosClient.post(`/api/sandbox/${sandboxId}/workspace/undo`);
+      onFilesUpdated();
+      setUndoStatus('Last AI change undone.');
+    } catch (error) {
+      const status = error.response?.status;
+      setUndoStatus(status === 404 ? 'No AI change to undo.' : status === 409 ? 'The project is busy. Try again when the run has stopped.' : 'Undo could not finish.');
+    } finally { setUndoing(false); }
+  }
   const handleSend = () => {
     if (!input.trim() || isStreaming) return;
     sendMessage(input, onFilesUpdated);
@@ -31,6 +49,7 @@ export function ChatPanel() {
           <Sparkles size={16} style={{ color: '#22d3ee' }} />
           Banao Assistant
         </div>
+        <button onClick={undo} disabled={!sandboxId || isStreaming || undoing} className="ml-auto text-xs text-[#22d3ee] disabled:opacity-40">Undo last AI change</button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
@@ -45,6 +64,7 @@ export function ChatPanel() {
           </div>
         ))}
         {isStreaming && <ThinkingStream />}
+        {undoStatus && <p role="status">{undoStatus}</p>}
         {!isStreaming && pending && (
           <div role="status" className="text-sm">
             AI stopped before finishing

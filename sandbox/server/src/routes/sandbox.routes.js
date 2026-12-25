@@ -6,10 +6,12 @@ import { v7 as uuid } from "uuid";
 import projectModel from "../models/project.schema.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { sandboxOwner } from "../middlewares/sandbox-owner.js";
+import workspaceRoutes from "./workspace.routes.js";
 
 const authRouter = Router();
 
 authRouter.get("/:sandboxId/access", authMiddleware, sandboxOwner, (_req, res) => res.sendStatus(204));
+authRouter.use("/:sandboxId/workspace", workspaceRoutes);
 
 authRouter.post("/start", authMiddleware, async (req, res) => {
   const projectId = req.body.projectId;

@@ -10,6 +10,7 @@ export async function sandboxOwner(req, res, next) {
     const projectId = sync?.env?.find(entry => entry.name === "PROJECT_ID")?.value;
     if (!projectId || !await Project.exists({ _id: projectId, user: req.user.id })) return res.sendStatus(404);
     req.projectId = projectId;
+    req.workspaceToken = sync.env.find(entry => entry.name === "WORKSPACE_ACCESS_TOKEN")?.value;
     next();
   } catch (error) {
     res.sendStatus(error.code === 404 ? 404 : 503);

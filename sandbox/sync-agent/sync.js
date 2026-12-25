@@ -1,7 +1,8 @@
 import "dotenv/config";
 import chokidar from 'chokidar';
-import { S3Client, PutObjectCommand, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
 import fs from 'fs';
+import { enqueue, syncFile, startWorkspaceServer } from './workspace.js';
 import path from 'path';
 import { pipeline } from 'node:stream/promises';
 
@@ -54,32 +55,6 @@ async function downloadFilesFromS3(s3Objects) {
     await Promise.all(Array.from({ length: Math.min(6, files.length) }, worker));
 }
 
-async function uploadFileToS3(filePath) {
-    try {
-        const fileContent = fs.readFileSync(filePath);
-        const relativePath = path.relative(localDirectory, filePath);
-
-        if (filePath.includes('node_modules') || filePath.includes('.env')) {
-            return; // Skip syncing node_modules and .env files
-        }
-
-        console.log(filePath)
-        // Files will have the prefix of projectId
-        const s3Key = `${projectId}/${relativePath}`;
-
-        const command = new PutObjectCommand({
-            Bucket: bucketName,
-            Key: s3Key,
-            Body: fileContent
-        });
-
-        await s3Client.send(command);
-        console.log(`Successfully synced ${filePath} to s3://${bucketName}/${s3Key}`);
-    } catch (err) {
-        console.error(`Error syncing ${filePath} to S3:`, err);
-    }
-}
-
 function startWatcher(hasFiles) {
     console.log("Starting chokidar watch...");
     chokidar.watch(localDirectory, {
@@ -91,11 +66,9 @@ function startWatcher(hasFiles) {
         persistent: true,
         ignoreInitial: hasFiles // if S3 is empty (hasFiles is false), upload all existing local files
     }).on('all', async (event, filePath) => {
-        if (event === 'add' || event === 'change') {
-            if (filePath.includes('node_modules') || filePath.includes('.env')) {
-                return; // Skip syncing node_modules and .env files
-            }
-            await uploadFileToS3(filePath);
+        if (['add', 'change', 'unlink'].includes(event)) {
+            const file = path.relative(localDirectory, filePath);
+            await enqueue(() => syncFile(s3Client, file)).catch(() => console.error("Workspace sync failed"));
         }
     });
 }
@@ -112,6 +85,7 @@ async function init() {
         }
 
         startWatcher(hasFiles);
+        startWorkspaceServer(s3Client);
         await fs.promises.writeFile('/tmp/banao-workspace-ready', '');
     } catch (error) {
         console.error("Error during initialization:", error);

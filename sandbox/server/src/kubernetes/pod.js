@@ -1,4 +1,5 @@
 import { k8sCoreV1Api } from "./config.js";
+import { randomBytes } from "node:crypto";
 
 export const createPod = async (sandboxId, projectId) => {
   const podManifest = {
@@ -49,6 +50,7 @@ export const createPod = async (sandboxId, projectId) => {
             },
           ],
           env: [
+            { name: "WORKSPACE_ACCESS_TOKEN", value: randomBytes(32).toString("hex") },
             {
               name: "PROJECT_ID",
               value: projectId,
