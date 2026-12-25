@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSandbox } from '../../hooks/useSandbox';
+import { useChat } from '../../hooks/useChat';
+import { useFiles } from '../../hooks/useFiles';
 import { getPreviewUrl } from '../../utils/urlBuilders';
 import { RefreshCw, Monitor, Tablet, Smartphone, ExternalLink, Loader2 } from 'lucide-react';
 import { cn } from '../../utils/cn';
@@ -12,7 +14,15 @@ import { cn } from '../../utils/cn';
  *   true  → pod agent responded, dev server is coming up
  */
 export function PreviewFrame({ podReady = false }) {
-  const { sandboxId, previewUrl: contextPreviewUrl } = useSandbox();
+  const { sandboxId } = useSandbox();
+  return sandboxId ? <SandboxPreview key={sandboxId} previewUrl={getPreviewUrl(sandboxId)} podReady={podReady} /> : null;
+}
+
+function SandboxPreview({ previewUrl, podReady }) {
+  const { originalRequest, sendMessage, isStreaming } = useChat();
+  const { refreshFiles, reloadOpenFiles } = useFiles();
+  const iframe = useRef(null);
+  const [report, setReport] = useState({ status: 'idle' });
   const [device, setDevice] = useState('desktop');
   const [iframeKey, setIframeKey] = useState(0);
   const [serverReady, setServerReady] = useState(false);
@@ -27,12 +37,28 @@ export function PreviewFrame({ podReady = false }) {
     }
   };
 
-  let previewUrl = contextPreviewUrl;
-  if (!previewUrl && sandboxId) {
-    try {
-      previewUrl = getPreviewUrl(sandboxId);
-    } catch (e) {}
-  }
+  const previewOrigin = new URL(previewUrl).origin;
+  useEffect(() => {
+    function receive(event) {
+      if (!iframe.current || event.source !== iframe.current.contentWindow || event.origin !== previewOrigin) return;
+      const data = event.data;
+      if (data?.channel !== 'banao.preview') return;
+      if (data.kind === 'ready') {
+        setReport(prev => prev.status === 'checking' ? { status: 'resolved' } : prev);
+      } else if (['build', 'runtime'].includes(data.kind) && typeof data.text === 'string' && data.text.length > 0 && data.text.length <= 384) {
+        const diagnostic = { kind: data.kind, text: data.text };
+        setReport(prev => prev.status === 'fixing' ? prev : { status: 'error', diagnostic });
+      }
+    }
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [previewOrigin]);
+
+  useEffect(() => {
+    if (report.status !== 'checking') return;
+    const timer = setTimeout(() => setReport(prev => ({ ...prev, status: 'unknown' })), 15000);
+    return () => clearTimeout(timer);
+  }, [report.status]);
 
   // Probe Vite independently of the file tree. A HEAD avoids downloading HTML twice.
   useEffect(() => {
@@ -51,7 +77,7 @@ export function PreviewFrame({ podReady = false }) {
         });
         if (controller.signal.aborted) return;
         networkFailures = 0;
-        if (res.ok) {
+        if (res.ok || res.status === 500) {
           setServerReady(true);
           return;
         }
@@ -87,11 +113,35 @@ export function PreviewFrame({ podReady = false }) {
     setIframeKey((k) => k + 1);
   }, []);
 
-  const handleIframeLoad = () => {
+  async function fix() {
+    if (!originalRequest || isStreaming || !report.diagnostic) return;
+    setReport({ ...report, status: 'fixing' });
+    const completed = await sendMessage(originalRequest, () => {
+      refreshFiles();
+      reloadOpenFiles();
+    }, report.diagnostic);
+    if (completed) {
+      handleRefresh();
+      setReport({ ...report, status: 'checking' });
+    } else {
+      setReport({ ...report, status: 'unknown' });
+    }
+  }
+
+  const handleIframeLoad = event => {
     setIframeLoaded(true);
+    event.currentTarget.contentWindow.postMessage({ channel: 'banao.preview.connect' }, previewOrigin);
   };
 
   const isFullyLoaded = serverReady && iframeLoaded;
+  const busy = ['fixing', 'checking'].includes(report.status);
+  const banner = {
+    error: report.diagnostic?.kind === 'build' ? 'Preview build failed.' : 'Preview hit a runtime error.',
+    fixing: 'AI is fixing the preview…',
+    checking: 'Checking the updated preview…',
+    resolved: 'Preview started without an error.',
+    unknown: 'Couldn’t verify the fix.',
+  }[report.status];
 
   return (
     <div className="flex flex-col h-full bg-[#0a0a0b]">
@@ -102,8 +152,8 @@ export function PreviewFrame({ podReady = false }) {
             {previewUrl || 'Initialising preview…'}
           </div>
           <button
-            onClick={handleRefresh}
-            disabled={!podReady}
+            onClick={() => { setReport({ status: 'idle' }); handleRefresh(); }}
+            disabled={!podReady || busy}
             className="p-1.5 hover:bg-[#1e1e24] rounded text-[#8a8a9a] hover:text-[#f0eff4] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Refresh preview"
           >
@@ -143,6 +193,15 @@ export function PreviewFrame({ podReady = false }) {
           ))}
         </div>
       </div>
+
+      {banner && (
+        <div role="status" className="flex items-center gap-3 px-4 py-2 bg-[#18181c] text-sm text-[#f2f2f8]">
+          <span>{banner}</span>
+          {report.diagnostic && (originalRequest ? (
+            <button onClick={fix} disabled={busy || isStreaming} className="text-[#22d3ee] disabled:opacity-40">Fix with AI</button>
+          ) : <span className="text-[#8a8a9a]">Original request unavailable in this session.</span>)}
+        </div>
+      )}
 
       {/* Preview area */}
       <div className="flex-1 overflow-auto bg-[#0a0a0b] flex justify-center p-4">
@@ -185,6 +244,7 @@ export function PreviewFrame({ podReady = false }) {
           {/* Iframe — only mounted once server is confirmed ready to prevent proxy error flicker */}
           {serverReady && previewUrl && (
             <iframe
+              ref={iframe}
               key={iframeKey}
               src={previewUrl}
               onLoad={handleIframeLoad}

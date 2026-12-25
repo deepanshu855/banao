@@ -5,7 +5,8 @@ WORKDIR /workspace
 COPY package*.json ./
 RUN npm install
 COPY . .
+RUN mv preview-runtime /opt/banao-preview && ln -s /workspace/node_modules /opt/banao-preview/node_modules
 RUN ./node_modules/.bin/vite optimize
 
 EXPOSE 5173
-CMD ["npm", "run", "dev"]
+CMD ["./node_modules/.bin/vite", "--config", "/opt/banao-preview/config.mjs"]

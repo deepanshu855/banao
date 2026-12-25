@@ -8,6 +8,12 @@ function projectFile(path) {
     !path.split("/").some(part => !part.trim() || part === ".." || part === ".");
 }
 
+function repairFile(path) {
+  return projectFile(path) &&
+    !path.split("/").some(part => part.startsWith(".") || /^(?:node_modules|dist|secrets?)$/i.test(part)) &&
+    !/(?:lock\.json|\.lock|\.pem|\.key|\.pfx|\.env|credentials(?:\.\w+)?|secrets?(?:\.\w+)?)$/i.test(path);
+}
+
 function progress(label, paths = []) {
   return [label, paths.filter(projectFile).slice(0, 40).join(", ")].filter(Boolean).join(" ");
 }
@@ -23,7 +29,7 @@ export const listFiles = tool(
       { signal: config.signal },
     );
 
-    const paths = response.data.files;
+    const paths = config.context.repairReads ? response.data.files.filter(repairFile) : response.data.files;
     writer(progress("Files listed successfully.", paths));
     return JSON.stringify(paths);
   },
@@ -52,6 +58,8 @@ Returned paths are project-relative (e.g. src/App.jsx).
 export const readFiles = tool(
   async ({ files }, config) => {
     const writer = config.writer;
+    const reads = config.context.repairReads;
+    if (reads && !files.every(repairFile)) throw new Error("Choose relevant project source files.");
     writer(progress("Reading files in project directory...", files));
 
     const response = await axios.get(
@@ -59,6 +67,11 @@ export const readFiles = tool(
       { params: { files: files.join(",") }, signal: config.signal },
     );
 
+    for (const entry of response.data.files) {
+      for (const [path, content] of Object.entries(entry)) {
+        if (!content.startsWith("Error in reading file:")) reads?.add(path.replace(/^\//, ""));
+      }
+    }
     writer(progress("Files read successfully.", files));
 
     return JSON.stringify(response.data);
@@ -100,6 +113,10 @@ export const updateFiles = tool(
   async ({ updates }, config) => {
     const writer = config.writer;
     const paths = updates.map(update => update.file);
+    const reads = config.context.repairReads;
+    if (reads && (!reads.size || !paths.every(repairFile))) {
+      throw new Error("Read the relevant project source before applying a repair.");
+    }
     writer(progress("Updating files...", paths));
 
     await config.context.writeFiles(updates);

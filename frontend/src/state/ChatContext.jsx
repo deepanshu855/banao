@@ -15,6 +15,7 @@ export function ChatProvider({ children }) {
       stop();
     };
   }, []);
+  const [originalRequests, setOriginalRequests] = useState({});
   
   const addMessage = (msg) => setMessages(prev => [...prev, msg]);
   
@@ -23,7 +24,7 @@ export function ChatProvider({ children }) {
       messages, setMessages, addMessage,
       isStreaming, setIsStreaming,
       currentSteps, setCurrentSteps,
-      activeRequest
+      activeRequest, originalRequests, setOriginalRequests
     }}>
       {children}
     </ChatContext.Provider>
