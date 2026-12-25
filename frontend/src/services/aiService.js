@@ -1,40 +1,32 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { API_BASE_URL } from '../utils/constants';
 
-/**
- * Invokes AI via SSE streaming
- * @param {string} message 
- * @param {string} projectId 
- * @param {Object} callbacks - { onStep(step), onDone(), onError(error) }
- * @param {AbortController} abortController 
- */
-export function invokeAI(message, projectId, callbacks, abortController) {
+// Completion requires the server's explicit done event.
+export async function invokeAI(message, projectId, onStep, abortController, options = {}) {
   if (!projectId) throw new Error("sandboxId is missing");
   let isDone = false;
 
-  fetchEventSource(`${API_BASE_URL}/api/ai/invoke`, {
+  await fetchEventSource(`${API_BASE_URL}/api/ai/invoke`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ message, projectID: projectId }),
+    body: JSON.stringify({ message, projectID: projectId, ...options }),
     signal: abortController.signal,
+    openWhenHidden: true,
     async onopen(response) {
       if (response.ok && response.headers.get('content-type')?.includes('text/event-stream')) {
         return; // everything's good
-      } else if (response.status >= 400 && response.status < 500 && response.status !== 429) {
-        throw new Error('Client error');
       }
+      throw new Error('AI request failed.');
     },
     onmessage(msg) {
       if (msg.event === 'done') {
-        abortController.abort(); // Prevent fetchEventSource from retrying
-        if (!isDone) {
-          isDone = true;
-          callbacks.onDone();
-        }
+        isDone = true;
+        abortController.abort();
         return;
       }
+      if (msg.event === 'failure') throw new Error('AI request failed.');
       
       const text = msg.data;
       if (!text) return;
@@ -54,17 +46,14 @@ export function invokeAI(message, projectId, callbacks, abortController) {
         type = 'update_success';
       }
       
-      callbacks.onStep({ type, message: content, raw: text });
+      onStep({ type, message: content });
     },
     onclose() {
-      if (!isDone) {
-        isDone = true;
-        callbacks.onDone();
-      }
+      if (!isDone) throw new Error('AI response interrupted.');
     },
     onerror(err) {
-      callbacks.onError(err);
       throw err; // throw to stop retrying
     }
   });
+  return isDone;
 }

@@ -20,9 +20,11 @@ export default defineConfig({
         secure: false,
         configure: (proxy) => {
           proxy.on("error", (err) => console.log("proxy error", err));
-          proxy.on("proxyReq", (_, req) =>
-            console.log("proxying:", req.method, req.url),
-          );
+          proxy.on("proxyReq", (upstream, req, res) => {
+            if (req.url?.startsWith("/api/ai/invoke")) {
+              res.once("close", () => { if (!res.writableEnded) upstream.destroy(); });
+            }
+          });
           proxy.on("proxyRes", (res, req) =>
             console.log("got response:", res.statusCode, req.url),
           );

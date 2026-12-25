@@ -2,19 +2,30 @@ import axios from "axios";
 import { tool } from "langchain";
 import * as z from "zod";
 
+function projectFile(path) {
+  return typeof path === "string" && path.length <= 200 &&
+    /^(?:[\w@(). -]+\/)*[\w@(). -]+$/.test(path) &&
+    !path.split("/").some(part => !part.trim() || part === ".." || part === ".");
+}
+
+function progress(label, paths = []) {
+  return [label, paths.filter(projectFile).slice(0, 40).join(", ")].filter(Boolean).join(" ");
+}
+
 // LIST FILES
 export const listFiles = tool(
   async ({}, config) => {
     const writer = config.writer;
-    writer(`Listing files in project directory...\n`);
+    writer("Listing files in project directory...");
 
     const response = await axios.get(
       `http://sandbox-service-${config.context.projectID}:3000/list-files`,
+      { signal: config.signal },
     );
 
-    writer(`Files listed successfully. ${JSON.stringify(response.data.files)}`);
-
-    return JSON.stringify(response.data.files);
+    const paths = response.data.files;
+    writer(progress("Files listed successfully.", paths));
+    return JSON.stringify(paths);
   },
   {
     name: "list_files",
@@ -41,13 +52,14 @@ Returned paths are project-relative (e.g. src/App.jsx).
 export const readFiles = tool(
   async ({ files }, config) => {
     const writer = config.writer;
-    writer(`Reading files in project directory... ${files.join(", ")}\n`);
+    writer(progress("Reading files in project directory...", files));
 
     const response = await axios.get(
-      `http://sandbox-service-${config.context.projectID}:3000/read-files?files=${files.join(",")}`,
+      `http://sandbox-service-${config.context.projectID}:3000/read-files`,
+      { params: { files: files.join(",") }, signal: config.signal },
     );
 
-    writer(`Files read successfully. ${JSON.stringify(response.data)}`);
+    writer(progress("Files read successfully.", files));
 
     return JSON.stringify(response.data);
   },
@@ -87,16 +99,21 @@ Examples: src/App.jsx, src/index.css, src/components/Navbar.jsx
 export const updateFiles = tool(
   async ({ updates }, config) => {
     const writer = config.writer;
-    writer(`Updating files... ${JSON.stringify(updates)}\n`);
+    const paths = updates.map(update => update.file);
+    writer(progress("Updating files...", paths));
 
     const response = await axios.patch(
       `http://sandbox-service-${config.context.projectID}:3000/update-files`,
       {
         updates,
       },
+      { signal: config.signal },
     );
 
-    writer(`Files updated successfully. ${JSON.stringify(response.data.results)}`);
+    if (response.data.results.some(result => Object.values(result).some(value => value !== "File updated successfully"))) {
+      throw new Error("Could not update all requested files.");
+    }
+    writer(progress("Files updated successfully.", paths));
 
     return JSON.stringify(response.data.results);
   },

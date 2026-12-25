@@ -5,13 +5,17 @@ import { createSandboxkey } from "../configs/redis.js";
 import { v7 as uuid } from "uuid";
 import projectModel from "../models/project.schema.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
+import { sandboxOwner } from "../middlewares/sandbox-owner.js";
 
 const authRouter = Router();
+
+authRouter.get("/:sandboxId/access", authMiddleware, sandboxOwner, (_req, res) => res.sendStatus(204));
 
 authRouter.post("/start", authMiddleware, async (req, res) => {
   const projectId = req.body.projectId;
 
-  const project = await projectModel.findById(projectId);
+  if (typeof projectId !== "string" || !/^[a-f0-9]{24}$/i.test(projectId)) return res.sendStatus(404);
+  const project = await projectModel.findOne({ _id: projectId, user: req.user.id });
 
   if (!project) {
     return res.status(404).json({ message: "Project not found" });

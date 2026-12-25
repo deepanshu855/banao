@@ -6,16 +6,14 @@ import { ThinkingStream } from './ThinkingStream';
 import { cn } from '../../utils/cn';
 
 export function ChatPanel() {
-  const { messages, sendMessage, isStreaming, stopStreaming } = useChat();
+  const { messages, sendMessage, isStreaming, stopStreaming, pending, continueRun } = useChat();
   const { reloadOpenFiles, refreshFiles } = useFiles();
   const [input, setInput] = useState('');
 
+  const onFilesUpdated = () => { refreshFiles(); reloadOpenFiles(); };
   const handleSend = () => {
     if (!input.trim() || isStreaming) return;
-    sendMessage(input, () => {
-      refreshFiles();
-      reloadOpenFiles();
-    });
+    sendMessage(input, onFilesUpdated);
     setInput('');
   };
 
@@ -47,6 +45,12 @@ export function ChatPanel() {
           </div>
         ))}
         {isStreaming && <ThinkingStream />}
+        {!isStreaming && pending && (
+          <div role="status" className="text-sm">
+            AI stopped before finishing
+            <button onClick={() => continueRun(onFilesUpdated)} className="ml-3 text-[#22d3ee]">Continue</button>
+          </div>
+        )}
       </div>
 
       <div className="p-4 border-t border-[#1f1f2e] shrink-0" style={{ background: '#111119' }}>

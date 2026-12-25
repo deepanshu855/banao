@@ -1,4 +1,4 @@
-import React, { createContext, useState } from 'react';
+import React, { createContext, useEffect, useRef, useState } from 'react';
 
 export const ChatContext = createContext();
 
@@ -6,6 +6,15 @@ export function ChatProvider({ children }) {
   const [messages, setMessages] = useState([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [currentSteps, setCurrentSteps] = useState([]);
+  const activeRequest = useRef(null);
+  useEffect(() => {
+    const stop = () => activeRequest.current?.abort();
+    window.addEventListener('pagehide', stop);
+    return () => {
+      window.removeEventListener('pagehide', stop);
+      stop();
+    };
+  }, []);
   
   const addMessage = (msg) => setMessages(prev => [...prev, msg]);
   
@@ -13,7 +22,8 @@ export function ChatProvider({ children }) {
     <ChatContext.Provider value={{
       messages, setMessages, addMessage,
       isStreaming, setIsStreaming,
-      currentSteps, setCurrentSteps
+      currentSteps, setCurrentSteps,
+      activeRequest
     }}>
       {children}
     </ChatContext.Provider>
