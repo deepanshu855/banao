@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import Project from "../models/project.schema.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { sandboxOwner } from "../middlewares/sandbox-owner.js";
@@ -59,6 +61,15 @@ router.post("/undo", async (req, res) => {
   } finally {
     await release(req.projectId, run);
   }
+});
+
+router.get("/download.zip", async (req, res) => {
+  if (!req.workspaceToken) return res.sendStatus(409);
+  const archive = await workspace(req, "zip", {});
+  if (!archive.ok) return res.sendStatus(archive.status);
+  res.set("Cache-Control", "private, no-store");
+  res.attachment("banao-project.zip");
+  await pipeline(Readable.fromWeb(archive.body), res);
 });
 
 export default router;

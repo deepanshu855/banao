@@ -1,11 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTerminal } from '../../hooks/useTerminal';
+import { useSandbox } from '../../hooks/useSandbox';
 import { useResizable } from '../../hooks/useResizable';
 import { ArrowLeft, Terminal, Sparkles, FolderTree } from 'lucide-react';
 
 export function WorkspaceLayout({ chatPanel, fileExplorer, mainArea, terminalPanel }) {
   const { isTerminalOpen, toggleTerminal } = useTerminal();
+  const { sandboxId } = useSandbox();
   const explorerSize = useResizable(260, 160, 420);
   const chatSize = useResizable(380, 260, 650);
   const terminalSize = useResizable(220, 100, 600);
@@ -50,6 +52,8 @@ export function WorkspaceLayout({ chatPanel, fileExplorer, mainArea, terminalPan
 
         {/* Right Header Controls */}
         <div className="flex items-center gap-2">
+          {sandboxId && <a href={'/api/sandbox/' + encodeURIComponent(sandboxId) + '/workspace/download.zip'}
+            download className="text-xs text-[#22d3ee]">Download ZIP</a>}
           <button
             onClick={toggleTerminal}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all border ${

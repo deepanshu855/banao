@@ -3,6 +3,8 @@ import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 const root = "/workspace";
@@ -116,6 +118,16 @@ export function startWorkspaceServer(s3) {
   if (!token) return;
   http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer " + token) { res.writeHead(403).end(); return; }
+    if (req.method === "POST" && req.url === "/zip") {
+      const zip = spawn("python3", ["-I", fileURLToPath(new URL("./project_zip.py", import.meta.url))],
+        { stdio: ["ignore", "pipe", "ignore"] });
+      res.setHeader("content-type", "application/zip");
+      res.once("close", () => zip.kill());
+      zip.stdout.pipe(res, { end: false });
+      zip.once("error", () => res.destroy());
+      zip.once("close", code => code === 0 ? res.end() : res.destroy());
+      return;
+    }
     if (req.method !== "POST" || !["/write", "/undo"].includes(req.url)) { res.writeHead(404).end(); return; }
     try {
       const chunks = [];
