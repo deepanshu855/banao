@@ -1,12 +1,13 @@
 import { Router } from "express";
-import { createPod } from "../kubernetes/pod.js";
-import { createService } from "../kubernetes/service.js";
-import { createSandboxkey } from "../configs/redis.js";
+import { createPod, deletePod, releaseProjectGate } from "../kubernetes/pod.js";
+import { createService, deleteService } from "../kubernetes/service.js";
+import { reserveSandbox, releaseReservation } from "../configs/redis.js";
 import { v7 as uuid } from "uuid";
 import projectModel from "../models/project.schema.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { sandboxOwner } from "../middlewares/sandbox-owner.js";
 import workspaceRoutes from "./workspace.routes.js";
+import { deleteProjectFiles } from "../project-deletion.js";
 
 const authRouter = Router();
 
@@ -17,7 +18,8 @@ authRouter.post("/start", authMiddleware, async (req, res) => {
   const projectId = req.body.projectId;
 
   if (typeof projectId !== "string" || !/^[a-f0-9]{24}$/i.test(projectId)) return res.sendStatus(404);
-  const project = await projectModel.findOne({ _id: projectId, user: req.user.id });
+  const availableProject = { _id: projectId, user: req.user.id, deleting: { $ne: true } };
+  const project = await projectModel.findOne(availableProject);
 
   if (!project) {
     return res.status(404).json({ message: "Project not found" });
@@ -26,34 +28,52 @@ authRouter.post("/start", authMiddleware, async (req, res) => {
   const sandboxId = uuid();
 
   try {
-    // Fire-and-forget: schedule the pod, service, and redis key in parallel.
+    if (!await reserveSandbox(req.user.id, sandboxId)) return res.status(429).json({ message: 'Active sandbox limit reached. Try again after an idle sandbox closes.' });
     // We do NOT wait for the pod to become Ready — the frontend polls instead.
-    await Promise.all([
-      createPod(sandboxId, projectId),
+    const scheduled = await Promise.allSettled([
+      createPod(sandboxId, String(project._id), String(req.user.id)),
       createService(sandboxId),
-      createSandboxkey(sandboxId),
     ]);
+    if (scheduled.some(result => result.status === "rejected")) throw new Error("Scheduling failed");
+    if (!await projectModel.exists(availableProject)) {
+      await Promise.allSettled([deletePod(sandboxId), deleteService(sandboxId), releaseReservation(req.user.id, sandboxId)]);
+      return res.sendStatus(404);
+    }
+    await releaseProjectGate(sandboxId);
 
     // Respond immediately so the frontend can show the workspace UI
     // while the pod is still initializing in the background.
     res.status(200).json({
       message: "Sandbox environment initializing",
       sandboxId: sandboxId,
-      previewUrl: `http://${sandboxId}.preview.localhost`,
+      previewUrl: process.env.PREVIEW_DOMAIN ? `https://${sandboxId}.${process.env.PREVIEW_DOMAIN}` : `http://${sandboxId}.preview.localhost`,
     });
-  } catch (error) {
-    console.error("Failed to schedule sandbox:", error);
+  } catch {
+    await Promise.allSettled([deletePod(sandboxId), deleteService(sandboxId), releaseReservation(req.user.id, sandboxId)]);
     res.status(500).json({
       message: "Failed to start sandbox",
-      error: error.message,
     });
+  }
+});
+
+authRouter.delete("/project/:projectId", authMiddleware, async (req, res) => {
+  const { projectId } = req.params;
+  if (!/^[a-f0-9]{24}$/i.test(projectId)) return res.sendStatus(404);
+  const owner = { _id: projectId, user: req.user.id };
+  try {
+    const project = await projectModel.findOneAndUpdate(owner, { $set: { deleting: true } });
+    if (!project) return res.sendStatus(404);
+    await deleteProjectFiles(String(project._id));
+    await projectModel.deleteOne(owner);
+    res.sendStatus(204);
+  } catch {
+    res.status(503).json({ message: "Project deletion is incomplete. Please retry." });
   }
 });
 
 authRouter.post("/project", authMiddleware, async (req, res) => {
   const { title } = req.body;
 
-  console.log(title);
 
   const newProject = await projectModel.create({
     user: req.user.id,
@@ -67,10 +87,8 @@ authRouter.post("/project", authMiddleware, async (req, res) => {
 });
 
 authRouter.get("/projects", authMiddleware, async (req, res) => {
-  console.log(req.user.id);
 
   const projects = await projectModel.find({ user: req.user.id });
-  console.log(projects);
 
   res.status(200).json({
     message: "Projects retrieved successfully",

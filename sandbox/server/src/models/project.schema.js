@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const projectSchema= new mongoose.Schema({
+    deleting: Boolean,
     activeRun: String,
     runExpires: Date,
     title: {

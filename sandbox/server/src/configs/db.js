@@ -6,7 +6,7 @@ export const connectToDb = async () => {
     await mongoose.connect(process.env.SANDBOX);
     console.log("MongoDB connected!");
   } catch (err) {
-    console.log("MongoDB connection error: ", err);
+    console.error("Sandbox database connection failed");
     process.exit(1);
   }
 };

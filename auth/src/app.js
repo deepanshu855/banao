@@ -7,7 +7,7 @@ import cookies from "cookie-parser";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 
 const app = express();
-app.use(morgan("dev"));
+app.use(morgan(":method :status :response-time ms"));
 
 app.use(express.json());
 app.use(cookies());
@@ -23,7 +23,7 @@ passport.use(
     {
       clientID: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      callbackURL: "http://localhost/api/auth/google/callback",
+      callbackURL: new URL("/api/auth/google/callback", process.env.APP_ORIGIN || "http://localhost").href,
     },
     (accessToken, refreshToken, profile, done) => {
       // Here, you would typically find or create a user in your database

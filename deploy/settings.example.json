@@ -1,0 +1,6 @@
+{
+  "appHost": "studio.example.com",
+  "previewDomain": "preview.example.net",
+  "bucket": "example-banao-staging",
+  "runtimeClass": "gvisor"
+}

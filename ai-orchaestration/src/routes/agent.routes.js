@@ -25,7 +25,16 @@ agentRouter.post("/invoke", async (req, res) => {
     if (req.headers.cookie) headers.cookie = req.headers.cookie;
     if (req.headers.authorization) headers.authorization = req.headers.authorization;
     const messages = [{ role: "user", content: message }];
-    const context = { projectID };
+    const context = {
+      projectID,
+      async readProject(action, files) {
+        const url = new URL("http://router-service/api/agent/" + projectID + "/" + action);
+        if (files) url.searchParams.set("files", files.join(","));
+        const response = await fetch(url, { headers, redirect: "error", signal: controller.signal });
+        if (!response.ok) { await response.body?.cancel(); throw new Error("Workspace read failed."); }
+        return response.json();
+      },
+    };
     if (diagnostic !== undefined) {
       if (!["build", "runtime"].includes(diagnostic?.kind) || typeof diagnostic.text !== "string" ||
           !diagnostic.text.length || diagnostic.text.length > 384) {

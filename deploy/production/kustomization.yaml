@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../k8s
+  - frontend.yaml
+  - ingress.yaml
+  - service-account.yaml
+namespace: banao
+patches:
+  - target: { kind: Deployment, name: "(ai|auth|notification|router|sandbox)-deployment" }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: NODE_ENV, value: production }
+  - path: sandbox.yaml
+  - path: router.yaml
+  - path: auth.yaml
+  - target: { kind: Deployment, name: ai-deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/command
+        value: ["node", "server.js"]
+  - target: { kind: Deployment, name: notification-deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/command
+        value: ["node", "server.js"]

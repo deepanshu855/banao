@@ -71,8 +71,8 @@ export default async function previewConfig(env) {
       host: "0.0.0.0",
       port: 5173,
       strictPort: true,
-      allowedHosts: [".preview.localhost"],
-      hmr: project?.config.server?.hmr === false ? false : { overlay: false },
+      allowedHosts: ["." + (process.env.PREVIEW_DOMAIN || "preview.localhost")],
+      hmr: project?.config.server?.hmr === false ? false : { overlay: false, clientPort: process.env.PREVIEW_DOMAIN ? 443 : 80, protocol: process.env.PREVIEW_DOMAIN ? "wss" : "ws" },
     },
   });
 }

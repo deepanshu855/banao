@@ -5,22 +5,20 @@ import http from "http";
 import fs from "fs";
 import path from "path";
 import pty from "node-pty";
-import os from "os";
-import cors from "cors"
 
 const WORKING_DIR = "/workspace";
 const app = express();
 const httpServer = http.createServer(app);
-app.use(cors({
-  origin: "*",
-  methods: ["GET", "POST", "PATCH", "DELETE"],
-}))
+const agentToken = process.env.AGENT_ACCESS_TOKEN;
+delete process.env.AGENT_ACCESS_TOKEN;
+const authorized = req => Boolean(agentToken && req.headers["x-banao-agent"] === agentToken);
+app.use((req, res, next) => {
+  if ((req.method === "GET" && req.path === "/") || authorized(req)) return next();
+  res.sendStatus(403);
+});
 
 const io = new Server(httpServer, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST", "PATCH", "DELETE"],
-  },
+  allowRequest: (req, done) => done(null, authorized(req)),
 });
 
 const shell = process.env.SHELL || "bash";
@@ -36,7 +34,7 @@ const ptyProcess = pty.spawn(shell, [], {
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(morgan("dev"));
+app.use(morgan(":method :status :response-time ms"));
 
 ptyProcess.onData((data) => {
   io.emit("terminal-output", data);
@@ -139,110 +137,19 @@ app.get("/read-files", async (req, res) => {
     });
   }
 
-  const fileList = files.split(",");
-
-  const results = await Promise.all(
-    fileList.map(async (file) => {
-      const filePath = path.join(WORKING_DIR, file);
-
-      try {
-        const content = await fs.promises.readFile(filePath, "utf-8");
-        return {
-          [filePath.replace(WORKING_DIR, "")]: content,
-        };
-      } catch (error) {
-        return {
-          [filePath.replace(WORKING_DIR, "")]:
-            `Error in reading file: ${error.message}`,
-        };
-      }
-    }),
-  );
+  if (typeof files !== "string") return res.sendStatus(400);
+  const results = await Promise.all(files.split(",").map(async file => {
+    try {
+      if (path.isAbsolute(file) || file.split(/[\\\\/]/).includes("..")) throw Error();
+      const target = await fs.promises.realpath(path.join(WORKING_DIR, file));
+      if (!target.startsWith(WORKING_DIR + "/") || !(await fs.promises.stat(target)).isFile()) throw Error();
+      return { ["/" + file]: await fs.promises.readFile(target, "utf8") };
+    } catch { return { ["/" + file]: "Error in reading file: unavailable" }; }
+  }));
 
   res.status(200).json({
     message: "File contents",
     files: results,
-  });
-});
-
-/**
- * @route PATCH /update-files
- * @description Updates the content of files specified in the request body. The request body should container a property 'updates' with a JSON Array of object, each object should have a 'file' property specifying the file path (relative to the working directory) and a 'content' property specifying the new content for the file.
- */
-
-app.patch("/update-files", async (req, res) => {
-  const updates = req.body.updates;
-
-  if (!updates || !Array.isArray(updates)) {
-    return res.status(400).json({
-      message:
-        'Invalid request body. Expected a JSON object with an "updates" property containing an array of file updates.',
-      status: "error",
-    });
-  }
-
-  const results = await Promise.all(
-    updates.map(async (update) => {
-      const { file, content } = update;
-      const filePath = path.join(WORKING_DIR, file);
-
-      try {
-        await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
-        await fs.promises.writeFile(filePath, content, "utf-8");
-        return {
-          [filePath]: "File updated successfully",
-        };
-      } catch (err) {
-        return {
-          [filePath]: `Error in updating file: ${err.message}`,
-        };
-      }
-    }),
-  );
-
-  res.status(200).json({
-    message: "File update results",
-    results,
-  });
-});
-
-/**
- * @route POST /create-files
- * @description Creates new files with the content specified in the request body. The request body should contain a property 'files' with a JSON Array of objects, each object should have a 'file' property specifying the file path (relative to the working directory) and a 'content' property specifying the content for the new file.
- */
-
-app.post("/create-files", async (req, res) => {
-  const files = req.body.files;
-
-  if (!files || !Array.isArray(files)) {
-    return res.status(400).json({
-      message:
-        'Invalid request body. Expected a JSON object with a "files" property containing an array of file objects.',
-      status: "error",
-    });
-  }
-
-  const results = await Promise.all(
-    files.map(async (fileObj) => {
-      const { file, content } = fileObj;
-      const filePath = path.join(WORKING_DIR, file);
-      try {
-        await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
-        await fs.promises.writeFile(filePath, content, "utf-8");
-        return {
-          [filePath]: "File created successfully",
-        };
-      } catch (err) {
-        return {
-          [filePath]: `Error creating file: ${err.message}`,
-        };
-      }
-    }),
-  );
-
-  res.status(200).json({
-    message: "File creation results",
-    results,
   });
 });
 

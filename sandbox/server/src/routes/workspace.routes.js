@@ -1,3 +1,4 @@
+import { workspaceNamespace } from "../kubernetes/config.js";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { Readable } from "node:stream";
@@ -5,9 +6,14 @@ import { pipeline } from "node:stream/promises";
 import Project from "../models/project.schema.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { sandboxOwner } from "../middlewares/sandbox-owner.js";
+import { refreshWorkspaceLease } from "../configs/redis.js";
 
 const router = Router({ mergeParams: true });
 router.use(authMiddleware, sandboxOwner);
+router.use(async (req, _res, next) => {
+  await refreshWorkspaceLease(req.params.sandboxId);
+  next();
+});
 const expires = () => new Date(Date.now() + 120000);
 
 async function acquire(projectId, run) {
@@ -21,7 +27,7 @@ function release(projectId, run) {
 }
 
 async function workspace(req, action, body) {
-  return fetch(`http://sandbox-service-${req.params.sandboxId}:3001/${action}`, {
+  return fetch(`http://sandbox-service-${req.params.sandboxId}.${workspaceNamespace}:3001/${action}`, {
     method: "POST", headers: { authorization: "Bearer " + req.workspaceToken, "content-type": "application/json" },
     body: JSON.stringify(body), redirect: "error",
   });

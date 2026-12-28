@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSandbox } from '../hooks/useSandbox';
-import { createProject, getProjects } from '../services/sandboxService';
+import { createProject, deleteProject, getProjects } from '../services/sandboxService';
 import {
   Plus,
   Search,
@@ -43,34 +43,9 @@ export default function ProjectsPage() {
       setIsLoadingProjects(true);
       setError(null);
       const data = await getProjects();
-      if (data && data.projects && data.projects.length > 0) {
-        setProjects(data.projects);
-      } else {
-        setProjects([
-          {
-            _id: 'proj_banao_demo_01',
-            title: 'Banāo Studio Core',
-            createdAt: new Date().toISOString(),
-            tags: ['React', 'Tailwind', 'Vite'],
-          },
-          {
-            _id: 'proj_banao_demo_02',
-            title: 'AI Landing Page',
-            createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-            tags: ['React', 'Framer'],
-          },
-        ]);
-      }
-    } catch (err) {
-      console.warn('getProjects error, using fallback:', err);
-      setProjects([
-        {
-          _id: 'proj_banao_demo_01',
-          title: 'Banāo Studio Core',
-          createdAt: new Date().toISOString(),
-          tags: ['React', 'Tailwind'],
-        },
-      ]);
+      setProjects(data.projects || []);
+    } catch {
+      setError('Projects could not be loaded. Please refresh to try again.');
     } finally {
       setIsLoadingProjects(false);
     }
@@ -84,19 +59,7 @@ export default function ProjectsPage() {
       setIsCreating(true);
       setError(null);
 
-      let created = null;
-      try {
-        const response = await createProject(newTitle.trim());
-        if (response?.project) created = response.project;
-      } catch (err) {
-        console.warn('createProject error, using local fallback:', err);
-        created = {
-          _id: 'proj_' + Math.random().toString(36).substring(2, 9),
-          title: newTitle.trim(),
-          createdAt: new Date().toISOString(),
-          tags: ['React', 'Vite', 'Tailwind'],
-        };
-      }
+      const { project: created } = await createProject(newTitle.trim());
 
       if (created) {
         setProjects((prev) => [created, ...prev]);
@@ -117,14 +80,21 @@ export default function ProjectsPage() {
         navigate(`/workspace/${data.sandboxId}`);
       }
     } catch (err) {
-      console.warn('Sandbox start error, navigating to local dev:', err);
-      navigate('/workspace/local-dev-sandbox');
+      setError(err.response?.data?.message || 'Sandbox could not start. Please try again.');
     }
   };
 
-  const handleDeleteProject = (projectId, e) => {
+  const handleDeleteProject = async (projectId, e) => {
     e.stopPropagation();
-    setProjects((prev) => prev.filter((p) => p._id !== projectId));
+    setError(null);
+    setProjects(prev => prev.map(p => p._id === projectId ? { ...p, deletePending: true } : p));
+    try {
+      if (!projectId.startsWith('proj_')) await deleteProject(projectId);
+      setProjects(prev => prev.filter(p => p._id !== projectId));
+    } catch {
+      setProjects(prev => prev.map(p => p._id === projectId ? { ...p, deletePending: false } : p));
+      setError('Project deletion could not be confirmed. Please retry.');
+    }
   };
 
   const filteredProjects = useMemo(() => {
@@ -667,7 +637,7 @@ function ProjectCard({ project, onOpen, onDelete }) {
 
   return (
     <div
-      onClick={onOpen}
+      onClick={project.deletePending || project.deleting ? undefined : onOpen}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -719,11 +689,12 @@ function ProjectCard({ project, onOpen, onDelete }) {
             }}
           >
             <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#34d399', display: 'block' }} />
-            Ready
+            {project.deletePending ? 'Deleting…' : project.deleting ? 'Deletion pending' : 'Ready'}
           </span>
 
           <button
             onClick={onDelete}
+            disabled={project.deletePending}
             title="Delete project"
             style={{
               padding: 4,

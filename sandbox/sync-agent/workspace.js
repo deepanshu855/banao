@@ -9,7 +9,7 @@ import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sd
 
 const root = "/workspace";
 const project = process.env.PROJECT_ID;
-const bucket = "banao-bucket-1";
+const bucket = process.env.PROJECT_BUCKET || "banao-bucket-1";
 const journal = ".banao-undo/" + project;
 let tail = Promise.resolve();
 

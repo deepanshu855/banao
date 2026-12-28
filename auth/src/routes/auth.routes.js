@@ -42,10 +42,10 @@ authRouter.get(
         { expiresIn: "7h" },
       );
 
-      res.cookie("token", token, { httpOnly: true });
-      return res.redirect("http://localhost:5173/projects");
+      res.cookie("token", token, { httpOnly: true, sameSite: "lax", secure: process.env.APP_ORIGIN?.startsWith("https://") === true });
+      return res.redirect(new URL("/projects", process.env.APP_ORIGIN || "http://localhost:5173").href);
     } catch (error) {
-      console.error("Error during Google authentication:", error);
+      console.error("Google authentication failed");
       return res.redirect("/login?error=auth_failed");
     }
   },

@@ -15,7 +15,10 @@ class TerminalService {
     }
 
     const url = getAgentBaseUrl(sandboxId);
-    this.socket = io(url, {
+    this.activityUrl = url + '/activity';
+    this.lastActivity = 0;
+    this.socket = io(window.location.origin, {
+      path: url + '/socket.io',
       transports: ['websocket'],
     });
 
@@ -38,6 +41,10 @@ class TerminalService {
   write(data) {
     if (this.socket && this.socket.connected) {
       this.socket.emit(TERMINAL_EVENTS.INPUT, data);
+      if (Date.now() - this.lastActivity >= 15000) {
+        this.lastActivity = Date.now();
+        fetch(this.activityUrl, { method: 'POST' }).catch(() => {});
+      }
     }
   }
 

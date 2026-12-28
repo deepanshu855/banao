@@ -1,59 +1,16 @@
 import "dotenv/config";
 import chokidar from 'chokidar';
-import { S3Client, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client } from "@aws-sdk/client-s3";
 import fs from 'fs';
 import { enqueue, syncFile, startWorkspaceServer } from './workspace.js';
 import path from 'path';
-import { pipeline } from 'node:stream/promises';
+import { restoreProjectObjects } from './project-objects.js';
 
-const s3Client = new S3Client({
-    region: process.env.AWS_REGION,
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-    }
-});
+const s3Client = new S3Client({});
 
 const projectId = process.env.PROJECT_ID;
-const bucketName = "banao-bucket-1";
+const bucketName = process.env.PROJECT_BUCKET || "banao-bucket-1";
 const localDirectory = '/workspace';
-
-async function checkS3ForFiles() {
-    console.log(`Checking S3 for existing files in project: ${projectId}`);
-    const listCommand = new ListObjectsV2Command({
-        Bucket: bucketName,
-        Prefix: `${projectId}/`
-    });
-    const listResponse = await s3Client.send(listCommand);
-    return listResponse.Contents || [];
-}
-
-async function downloadFilesFromS3(s3Objects) {
-    console.log("Found existing files in S3. Syncing to local directory...");
-    const files = s3Objects.filter(file => !file.Key.endsWith('/'));
-    async function download(file) {
-        const getCommand = new GetObjectCommand({
-            Bucket: bucketName,
-            Key: file.Key
-        });
-        const getResponse = await s3Client.send(getCommand);
-
-        const relativePath = file.Key.replace(`${projectId}/`, '');
-        const localFilePath = path.join(localDirectory, relativePath);
-
-        // Ensure the local directory structure exists
-        fs.mkdirSync(path.dirname(localFilePath), { recursive: true });
-
-        await pipeline(getResponse.Body, fs.createWriteStream(localFilePath));
-
-        console.log(`Downloaded ${file.Key} to ${localFilePath}`);
-    }
-    const pending = files.values();
-    async function worker() {
-        for (const file of pending) await download(file);
-    }
-    await Promise.all(Array.from({ length: Math.min(6, files.length) }, worker));
-}
 
 function startWatcher(hasFiles) {
     console.log("Starting chokidar watch...");
@@ -75,20 +32,12 @@ function startWatcher(hasFiles) {
 
 async function init() {
     try {
-        const s3Objects = await checkS3ForFiles();
-        const hasFiles = s3Objects.length > 0;
-
-        if (hasFiles) {
-            await downloadFilesFromS3(s3Objects);
-        } else {
-            console.log("No files found in S3. Local files will be synced to S3 automatically.");
-        }
-
+        const hasFiles = await restoreProjectObjects(s3Client, bucketName, projectId, localDirectory);
         startWatcher(hasFiles);
         startWorkspaceServer(s3Client);
         await fs.promises.writeFile('/tmp/banao-workspace-ready', '');
     } catch (error) {
-        console.error("Error during initialization:", error);
+        console.error("Workspace storage initialization failed", error.name);
         process.exitCode = 1;
     }
 }

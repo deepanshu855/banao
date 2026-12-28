@@ -1,4 +1,3 @@
-import axios from "axios";
 import { tool } from "langchain";
 import * as z from "zod";
 
@@ -24,12 +23,8 @@ export const listFiles = tool(
     const writer = config.writer;
     writer("Listing files in project directory...");
 
-    const response = await axios.get(
-      `http://sandbox-service-${config.context.projectID}:3000/list-files`,
-      { signal: config.signal },
-    );
-
-    const paths = config.context.repairReads ? response.data.files.filter(repairFile) : response.data.files;
+    const { files } = await config.context.readProject("list-files");
+    const paths = config.context.repairReads ? files.filter(repairFile) : files;
     writer(progress("Files listed successfully.", paths));
     return JSON.stringify(paths);
   },
@@ -62,19 +57,16 @@ export const readFiles = tool(
     if (reads && !files.every(repairFile)) throw new Error("Choose relevant project source files.");
     writer(progress("Reading files in project directory...", files));
 
-    const response = await axios.get(
-      `http://sandbox-service-${config.context.projectID}:3000/read-files`,
-      { params: { files: files.join(",") }, signal: config.signal },
-    );
+    const response = await config.context.readProject("read-files", files);
 
-    for (const entry of response.data.files) {
+    for (const entry of response.files) {
       for (const [path, content] of Object.entries(entry)) {
         if (!content.startsWith("Error in reading file:")) reads?.add(path.replace(/^\//, ""));
       }
     }
     writer(progress("Files read successfully.", files));
 
-    return JSON.stringify(response.data);
+    return JSON.stringify(response);
   },
   {
     name: "read_files",

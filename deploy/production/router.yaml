@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: router-deployment
+spec:
+  template:
+    spec:
+      containers:
+        - name: router-server
+          command: ["node", "server.js"]
+          env:
+            - { name: WORKSPACE_NAMESPACE, value: banao-workspaces }
+            - { name: APP_ORIGIN, value: https://app.example.invalid }
+            - { name: PREVIEW_DOMAIN, value: preview.example.invalid }

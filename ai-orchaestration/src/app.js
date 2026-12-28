@@ -6,7 +6,7 @@ const app=express();
 
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
-app.use(morgan("dev"))
+app.use(morgan(":method :status :response-time ms"))
 
 app.get("/api/ai/health", (req, res)=>{
     res.status(200).json({

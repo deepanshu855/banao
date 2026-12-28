@@ -86,3 +86,20 @@ manifests:
     - k8s/notification-deployment.yml
     - k8s/notification-service.yml
     - k8s/secrets.yml
+
+profiles:
+  - name: release
+    patches:
+      # Production manifests are rendered with deploy/render.mjs after the registry build.
+      - op: replace
+        path: /manifests/rawYaml
+        value: []
+      - op: add
+        path: /build/local
+        value: { push: true }
+      - op: add
+        path: /build/artifacts/-
+        value:
+          image: frontend
+          context: frontend
+          docker: { dockerfile: dockerfile }

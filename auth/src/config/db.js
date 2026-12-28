@@ -6,7 +6,7 @@ const connectToDb= async()=>{
         await mongoose.connect(process.env.AUTH_MONGO_URI);
         console.log("MongoDB connected!")
     } catch (error) {
-        console.error("MongoDB connection error: ", error);
+        console.error("Auth database connection failed");
         process.exit(1);
     }
 }

@@ -14,6 +14,7 @@ export default defineConfig({
     },
     proxy: {
       // REST API — forwarded to the backend/ingress
+      "/api/agent": { target: "http://127.0.0.1:80", changeOrigin: true, ws: true },
       "/api": {
         target: "http://127.0.0.1:80",
         changeOrigin: true,
@@ -26,7 +27,7 @@ export default defineConfig({
             }
           });
           proxy.on("proxyRes", (res, req) =>
-            console.log("got response:", res.statusCode, req.url),
+            console.log("API response", res.statusCode),
           );
         },
       },

@@ -1,4 +1,4 @@
-import { k8sCoreV1Api } from "./config.js";
+import { k8sCoreV1Api, workspaceNamespace } from "./config.js";
 
 export const createService = async (sandboxId) => {
   const serviceManifest = {
@@ -33,7 +33,7 @@ export const createService = async (sandboxId) => {
   };
 
   const response = await k8sCoreV1Api.createNamespacedService({
-    namespace: "default",
+    namespace: workspaceNamespace,
     body: serviceManifest,
   });
 
@@ -42,7 +42,7 @@ export const createService = async (sandboxId) => {
 
 export const deleteService = async (sandboxId) => {
   const response = await k8sCoreV1Api.deleteNamespacedService({
-    namespace: "default",
+    namespace: workspaceNamespace,
     name: `sandbox-service-${sandboxId}`,
   });
 

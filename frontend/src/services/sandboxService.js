@@ -33,3 +33,7 @@ export async function getProjects() {
   const response = await axiosClient.get('/api/sandbox/projects');
   return response.data;
 }
+
+export async function deleteProject(projectId) {
+  await axiosClient.delete(`/api/sandbox/project/${encodeURIComponent(projectId)}`);
+}

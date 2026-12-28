@@ -1,25 +1,31 @@
-import { k8sCoreV1Api } from "./config.js";
+import { k8sCoreV1Api, workspaceNamespace } from "./config.js";
 import { randomBytes } from "node:crypto";
 
-export const createPod = async (sandboxId, projectId) => {
+export const createPod = async (sandboxId, projectId, ownerId) => {
   const podManifest = {
     metadata: {
       name: `sandbox-pod-${sandboxId}`,
       labels: {
         sandboxId: sandboxId,
+        ownerId,
       },
     },
     spec: {
+      automountServiceAccountToken: false,
+      ...(process.env.SANDBOX_RUNTIME_CLASS && { runtimeClassName: process.env.SANDBOX_RUNTIME_CLASS }),
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: "RuntimeDefault" } },
+      schedulingGates: [{ name: "banao.dev/project-exists" }],
       volumes: [
         {
           name: "workspace-volumes",
-          emptyDir: {},
+          emptyDir: { sizeLimit: "2Gi" },
         },
       ],
       initContainers: [
         {
           name: "init-container",
           image: process.env.TEMPLATE_IMAGE || "template",
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
           imagePullPolicy: "IfNotPresent",
           command: ["sh", "-c", "cp -r /workspace/. /seed/"],
           volumeMounts: [
@@ -32,6 +38,7 @@ export const createPod = async (sandboxId, projectId) => {
         {
           image: process.env.SYNC_AGENT_IMAGE || "sync-agent",
           restartPolicy: "Always",
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
           imagePullPolicy: "IfNotPresent",
           name: "sync-agent-container",
           startupProbe: {
@@ -50,6 +57,7 @@ export const createPod = async (sandboxId, projectId) => {
             },
           ],
           env: [
+            { name: "PROJECT_BUCKET", value: process.env.PROJECT_BUCKET || "banao-bucket-1" },
             { name: "WORKSPACE_ACCESS_TOKEN", value: randomBytes(32).toString("hex") },
             {
               name: "PROJECT_ID",
@@ -88,8 +96,10 @@ export const createPod = async (sandboxId, projectId) => {
       containers: [
         {
           image: process.env.TEMPLATE_IMAGE || "template",
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
           imagePullPolicy: "IfNotPresent",
           name: "sandbox-container",
+          env: [{ name: "PREVIEW_DOMAIN", value: process.env.PREVIEW_DOMAIN || "" }],
           ports: [{ containerPort: 5173, name: "http" }],
           resources: {
             limits: { cpu: "2", memory: "256Mi" },
@@ -103,9 +113,11 @@ export const createPod = async (sandboxId, projectId) => {
           ],
         },
         {
-          image: "agent",
+          image: process.env.AGENT_IMAGE || "agent",
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
           imagePullPolicy: "IfNotPresent",
           name: "agent-container",
+          env: [{ name: "AGENT_ACCESS_TOKEN", value: randomBytes(32).toString("hex") }],
           command: ["node", "server.js"],
           ports: [{ containerPort: 3000, name: "http" }],
           readinessProbe: {
@@ -132,7 +144,7 @@ export const createPod = async (sandboxId, projectId) => {
   };
 
   const response = await k8sCoreV1Api.createNamespacedPod({
-    namespace: "default",
+    namespace: workspaceNamespace,
     body: podManifest,
   });
 
@@ -142,7 +154,7 @@ export const createPod = async (sandboxId, projectId) => {
 export const deletePod = async (sandboxId) => {
   const response = await k8sCoreV1Api.deleteNamespacedPod(
     {
-      namespace: "default",
+      namespace: workspaceNamespace,
       name: `sandbox-pod-${sandboxId}`,
     },
     {
@@ -152,3 +164,14 @@ export const deletePod = async (sandboxId) => {
 
   return response;
 };
+
+// A start that races deletion must never launch a new S3 writer after cleanup.
+export function releaseProjectGate(sandboxId) {
+  return k8sCoreV1Api.patchNamespacedPod({
+    namespace: workspaceNamespace, name: `sandbox-pod-${sandboxId}`,
+    body: [
+      { op: "test", path: "/spec/schedulingGates/0/name", value: "banao.dev/project-exists" },
+      { op: "remove", path: "/spec/schedulingGates/0" },
+    ],
+  });
+}

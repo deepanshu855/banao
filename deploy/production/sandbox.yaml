@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-deployment
+spec:
+  template:
+    spec:
+      containers:
+        - name: main-sandbox-container
+          command: ["node", "server.js"]
+          env:
+            - { name: WORKSPACE_NAMESPACE, value: banao-workspaces }
+            - { name: PROJECT_BUCKET, value: bucket-placeholder }
+            - { name: SANDBOX_RUNTIME_CLASS, value: runtime-placeholder }
+            - { name: PREVIEW_DOMAIN, value: preview.example.invalid }
+            - { name: AGENT_IMAGE, value: agent-image.invalid }
+            - { name: TEMPLATE_IMAGE, value: template-image.invalid }
+            - { name: SYNC_AGENT_IMAGE, value: sync-agent-image.invalid }
+            - { name: MAX_SANDBOXES_PER_OWNER, value: "5" }

@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: banao
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [app.example.invalid]
+      secretName: workspace-tls
+    - hosts: ["*.preview.example.invalid"]
+      secretName: preview-tls
+  rules:
+    - host: app.example.invalid
+      http:
+        paths:
+          - path: /api/agent
+            pathType: Prefix
+            backend: { service: { name: router-service, port: { number: 80 } } }
+          - path: /api/auth
+            pathType: Prefix
+            backend: { service: { name: auth-service, port: { number: 80 } } }
+          - path: /api/ai
+            pathType: Prefix
+            backend: { service: { name: ai-service, port: { number: 80 } } }
+          - path: /api/sandbox
+            pathType: Prefix
+            backend: { service: { name: sandbox-service, port: { number: 80 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { number: 80 } } }
+    - host: "*.preview.example.invalid"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: router-service, port: { number: 80 } } }
