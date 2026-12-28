@@ -1,10 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ProjectsPage from './pages/ProjectsPage';
-import WorkspacePage from './pages/WorkspacePage';
+
 import NotFoundPage from './pages/NotFoundPage';
 import ProtectedRoute from './components/ProtectedRoute';
+
+const WorkspacePage = lazy(() => import('./pages/WorkspacePage'));
 
 function App() {
   return (
@@ -32,7 +35,7 @@ function App() {
           path="/workspace/:sandboxId"
           element={
             <ProtectedRoute>
-              <WorkspacePage />
+              <Suspense fallback={<main className="session-screen" role="status">Opening workspace…</main>}><WorkspacePage /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -46,4 +49,3 @@ function App() {
 }
 
 export default App;
-

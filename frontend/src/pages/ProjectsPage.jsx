@@ -1,800 +1,99 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { ArrowUpRight, FolderOpen, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useSandbox } from '../hooks/useSandbox';
 import { createProject, deleteProject, getProjects } from '../services/sandboxService';
-import {
-  Plus,
-  Search,
-  FolderKanban,
-  Play,
-  Loader2,
-  Calendar,
-  LogOut,
-  Code2,
-  Trash2,
-  X,
-  AlertCircle,
-  ArrowRight,
-} from 'lucide-react';
+import Navbar from '../components/Navbar';
 
 export default function ProjectsPage() {
-  const { user, logout } = useAuth();
   const { start, isStarting, error: sandboxError } = useSandbox();
   const navigate = useNavigate();
-
+  const dialog = useRef(null);
   const [projects, setProjects] = useState([]);
-  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
-  const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [title, setTitle] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
 
-  // Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
+  async function loadProjects() {
+    setLoading(true);
+    setError('');
+    try { const data = await getProjects(); setProjects(data.projects || []); }
+    catch { setError('Projects could not be loaded.'); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { loadProjects(); }, []);
 
-  useEffect(() => {
-    loadProjects();
-  }, []);
-
-  const loadProjects = async () => {
+  function showCreate() {
+    setTitle('');
+    setCreateError('');
+    dialog.current.showModal();
+  }
+  async function create(event) {
+    event.preventDefault();
+    if (!title.trim() || creating) return;
+    setCreating(true);
+    setCreateError('');
     try {
-      setIsLoadingProjects(true);
-      setError(null);
-      const data = await getProjects();
-      setProjects(data.projects || []);
+      const { project } = await createProject(title.trim());
+      setProjects(prev => [project, ...prev]);
+      setQuery('');
+      dialog.current.close();
+    } catch (err) { setCreateError(err.response?.data?.message || 'Could not create the project. Try again.'); }
+    finally { setCreating(false); }
+  }
+  async function open(id) {
+    setError('');
+    try { const data = await start(id); if (data?.sandboxId) navigate(`/workspace/${data.sandboxId}`); }
+    catch (err) { setError(err.response?.data?.message || 'Could not open the workspace. Try again.'); }
+  }
+  async function remove(id) {
+    setError('');
+    setProjects(prev => prev.map(p => p._id === id ? { ...p, deletePending: true } : p));
+    try {
+      if (!id.startsWith('proj_')) await deleteProject(id);
+      setProjects(prev => prev.filter(p => p._id !== id));
     } catch {
-      setError('Projects could not be loaded. Please refresh to try again.');
-    } finally {
-      setIsLoadingProjects(false);
-    }
-  };
-
-  const handleCreateProject = async (e) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
-
-    try {
-      setIsCreating(true);
-      setError(null);
-
-      const { project: created } = await createProject(newTitle.trim());
-
-      if (created) {
-        setProjects((prev) => [created, ...prev]);
-        setNewTitle('');
-        setIsModalOpen(false);
-      }
-    } catch (err) {
-      setError('Failed to create project: ' + err.message);
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleOpenWorkspace = async (projectId) => {
-    try {
-      const data = await start(projectId);
-      if (data?.sandboxId) {
-        navigate(`/workspace/${data.sandboxId}`);
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Sandbox could not start. Please try again.');
-    }
-  };
-
-  const handleDeleteProject = async (projectId, e) => {
-    e.stopPropagation();
-    setError(null);
-    setProjects(prev => prev.map(p => p._id === projectId ? { ...p, deletePending: true } : p));
-    try {
-      if (!projectId.startsWith('proj_')) await deleteProject(projectId);
-      setProjects(prev => prev.filter(p => p._id !== projectId));
-    } catch {
-      setProjects(prev => prev.map(p => p._id === projectId ? { ...p, deletePending: false } : p));
+      setProjects(prev => prev.map(p => p._id === id ? { ...p, deletePending: false } : p));
       setError('Project deletion could not be confirmed. Please retry.');
     }
-  };
-
-  const filteredProjects = useMemo(() => {
-    if (!searchQuery.trim()) return projects;
-    return projects.filter((p) => p.title.toLowerCase().includes(searchQuery.toLowerCase()));
-  }, [projects, searchQuery]);
-
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: '#08080d',
-        color: '#f2f2f8',
-        display: 'flex',
-        flexDirection: 'column',
-        fontFamily: "'Inter', system-ui, sans-serif",
-      }}
-    >
-      {/* ── Header ─────────────────────────────────── */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-          background: 'rgba(8, 8, 13, 0.9)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderBottom: '1px solid #181826',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1200,
-            margin: '0 auto',
-            padding: '0 24px',
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          {/* Brand */}
-          <Link
-            to="/"
-            style={{
-              fontFamily: "'Noto Sans Devanagari', sans-serif",
-              fontWeight: 700,
-              fontSize: '1.125rem',
-              letterSpacing: '-0.02em',
-              color: '#f2f2f8',
-              textDecoration: 'none',
-              lineHeight: 1,
-            }}
-          >
-            बनाओ
-          </Link>
-
-          {/* Right: user + logout */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            {user?.avatar ? (
-              <img
-                src={user.avatar}
-                alt={user.name || 'User'}
-                style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid #1f1f2e' }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: '50%',
-                  background: 'rgba(34,211,238,0.15)',
-                  border: '1px solid rgba(34,211,238,0.3)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: '#67e8f9',
-                  flexShrink: 0,
-                }}
-              >
-                {user?.name?.[0] || 'U'}
-              </div>
-            )}
-
-            <span
-              style={{
-                fontSize: '0.8125rem',
-                color: '#6b6b80',
-                fontWeight: 500,
-                display: 'none',
-              }}
-              className="hidden sm:block"
-            >
-              {user?.name || 'Developer'}
-            </span>
-
-            <button
-              onClick={logout}
-              title="Sign out"
-              style={{
-                padding: 6,
-                background: 'transparent',
-                border: 'none',
-                color: '#4a4a5a',
-                cursor: 'pointer',
-                display: 'flex',
-                borderRadius: 6,
-                transition: 'color 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#4a4a5a')}
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Main ───────────────────────────────────── */}
-      <main
-        style={{
-          flex: 1,
-          maxWidth: 1200,
-          width: '100%',
-          margin: '0 auto',
-          padding: '48px 24px',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {/* Error banner */}
-        {(error || sandboxError) && (
-          <div
-            style={{
-              marginBottom: 24,
-              padding: '12px 16px',
-              borderRadius: 8,
-              background: 'rgba(239, 68, 68, 0.08)',
-              border: '1px solid rgba(239, 68, 68, 0.2)',
-              color: '#fca5a5',
-              fontSize: '0.875rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-            }}
-          >
-            <AlertCircle size={15} style={{ flexShrink: 0, color: '#f87171' }} />
-            <span style={{ flex: 1 }}>{error || sandboxError}</span>
-            <button
-              onClick={() => setError(null)}
-              style={{ background: 'none', border: 'none', color: '#f87171', fontSize: '0.8rem', cursor: 'pointer', textDecoration: 'underline' }}
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Title row */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 16,
-            marginBottom: 36,
-            paddingBottom: 28,
-            borderBottom: '1px solid #181826',
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontSize: 'clamp(1.375rem, 3vw, 1.875rem)',
-                fontWeight: 700,
-                letterSpacing: '-0.04em',
-                color: '#f2f2f8',
-                marginBottom: 4,
-              }}
-            >
-              Your projects
-            </h1>
-            <p style={{ fontSize: '0.875rem', color: '#6b6b80' }}>
-              Create and manage your React workspaces.
-            </p>
-          </div>
-
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="btn-primary"
-            style={{ flexShrink: 0 }}
-          >
-            <Plus size={15} />
-            New project
+  }
+  const filtered = projects.filter(p => p.title.toLowerCase().includes(query.trim().toLowerCase()));
+  return <><Navbar page="projects" />
+    <main className="page-width project-page">
+      <div className="project-heading"><div><p className="kicker"><span className="ink-line" /> YOUR STUDIO</p>
+        <h1 className="section-title">Project <em>index.</em></h1></div>
+        <button onClick={showCreate} className="button"><Plus size={17} /> New project</button>
+      </div>
+      <div className="index-tools"><span className="mono">ALL PROJECTS ({projects.length})</span>
+        <label className="search-field"><Search size={16} /><input type="search" aria-label="Search projects" placeholder="Search projects" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      </div>
+      {(error || sandboxError) && <div className="notice" role="alert">{error || sandboxError} <button onClick={loadProjects}>Reload projects</button></div>}
+      {loading ? <div className="empty-state status" role="status"><Loader2 size={18} className="animate-spin" /> Loading projects…</div> :
+        filtered.length ? <ul className="project-list">{filtered.map(p => <li key={p._id}>
+          <button className="project-open" onClick={() => open(p._id)} disabled={p.deletePending || p.deleting || isStarting}>
+            <span className="project-glyph"><FolderOpen size={24} /></span>
+            <span className="project-name">{p.title}<small>{p.deletePending ? 'Deleting…' : p.deleting ? 'Deletion pending' : (p.tags || ['React', 'Vite', 'Tailwind']).join(' / ')}</small></span>
+            <span className="project-date">{p.createdAt && new Date(p.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            <ArrowUpRight size={20} />
           </button>
-        </div>
-
-        {/* Search + count */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            marginBottom: 24,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ position: 'relative', maxWidth: 320, width: '100%' }}>
-            <Search
-              size={14}
-              style={{
-                position: 'absolute',
-                left: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: '#55555f',
-                pointerEvents: 'none',
-              }}
-            />
-            <input
-              type="text"
-              placeholder="Search projects…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="input"
-              style={{ paddingLeft: 36, maxWidth: '100%' }}
-            />
-          </div>
-
-          <span style={{ fontSize: '0.8rem', color: '#55555f', flexShrink: 0 }}>
-            {filteredProjects.length} project{filteredProjects.length !== 1 ? 's' : ''}
-          </span>
-        </div>
-
-        {/* Project grid */}
-        {isLoadingProjects ? (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-              padding: '80px 0',
-            }}
-          >
-            <Loader2 size={24} style={{ color: '#22d3ee', animation: 'spin 1s linear infinite' }} />
-            <span style={{ fontSize: '0.875rem', color: '#4a4a5a' }}>Loading projects…</span>
-          </div>
-        ) : filteredProjects.length === 0 ? (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '80px 24px',
-              textAlign: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 10,
-                background: '#0d0d14',
-                border: '1px solid #1f1f2e',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 16,
-                color: '#4a4a5a',
-              }}
-            >
-              <FolderKanban size={22} />
-            </div>
-            <h3
-              style={{
-                fontSize: '1rem',
-                fontWeight: 600,
-                color: '#f2f2f8',
-                marginBottom: 6,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              {searchQuery ? `No results for "${searchQuery}"` : 'No projects yet'}
-            </h3>
-            <p style={{ fontSize: '0.875rem', color: '#4a4a5a', marginBottom: 24 }}>
-              {searchQuery
-                ? 'Try a different search term.'
-                : 'Create your first project to get started.'}
-            </p>
-            {!searchQuery && (
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="btn-primary"
-              >
-                <Plus size={15} />
-                Create project
-              </button>
-            )}
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-              gap: 12,
-            }}
-          >
-            {filteredProjects.map((project) => (
-              <ProjectCard
-                key={project._id}
-                project={project}
-                onOpen={() => handleOpenWorkspace(project._id)}
-                onDelete={(e) => handleDeleteProject(project._id, e)}
-              />
-            ))}
-          </div>
-        )}
-      </main>
-
-      {/* ── Loading overlay ─────────────────────────── */}
-      {isStarting && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(10, 10, 11, 0.7)',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 50,
-          }}
-        >
-          <div
-            style={{
-              padding: '32px 40px',
-              background: '#111114',
-              border: '1px solid #26262e',
-              borderRadius: 12,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 16,
-              textAlign: 'center',
-              maxWidth: 320,
-            }}
-          >
-            <Loader2
-              size={28}
-              style={{ color: '#22d3ee', animation: 'spin 1s linear infinite' }}
-            />
-            <div>
-              <p style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#f2f2f8', marginBottom: 4 }}>
-                Starting sandbox
-              </p>
-              <p style={{ fontSize: '0.8rem', color: '#4a4a5a' }}>
-                Setting up your isolated React environment…
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── New Project Modal ──────────────────────── */}
-      {isModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(10, 10, 11, 0.7)',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 50,
-            padding: 24,
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsModalOpen(false);
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 440,
-              background: '#0d0d14',
-              border: '1px solid #1f1f2e',
-              borderRadius: 12,
-              padding: '28px 24px',
-              position: 'relative',
-            }}
-          >
-            {/* Close */}
-            <button
-              onClick={() => setIsModalOpen(false)}
-              style={{
-                position: 'absolute',
-                top: 16,
-                right: 16,
-                padding: 6,
-                background: 'transparent',
-                border: 'none',
-                color: '#55555f',
-                cursor: 'pointer',
-                borderRadius: 6,
-                display: 'flex',
-                transition: 'color 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#f0eff4')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#55555f')}
-            >
-              <X size={16} />
-            </button>
-
-            <h2
-              style={{
-                fontSize: '1.125rem',
-                fontWeight: 700,
-                letterSpacing: '-0.03em',
-                color: '#f2f2f8',
-                marginBottom: 4,
-              }}
-            >
-              New project
-            </h2>
-            <p style={{ fontSize: '0.8125rem', color: '#4a4a5a', marginBottom: 24 }}>
-              Give your project a name to get started.
-            </p>
-
-            <form onSubmit={handleCreateProject} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '0.78rem',
-                    fontWeight: 500,
-                    color: '#8a8a9a',
-                    marginBottom: 6,
-                    letterSpacing: '0.01em',
-                  }}
-                >
-                  Project name
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  placeholder="e.g., My SaaS Landing Page"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="input"
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="btn-ghost"
-                  style={{ padding: '9px 16px' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isCreating || !newTitle.trim()}
-                  className="btn-primary"
-                  style={{ opacity: isCreating || !newTitle.trim() ? 0.5 : 1, cursor: isCreating || !newTitle.trim() ? 'not-allowed' : 'pointer' }}
-                >
-                  {isCreating ? (
-                    <>
-                      <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                      Creating…
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={14} />
-                      Create project
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Footer ─────────────────────────────────── */}
-      <footer
-        style={{
-          borderTop: '1px solid #181826',
-          padding: '16px 24px',
-          maxWidth: 1200,
-          margin: '0 auto',
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 8,
-        }}
-      >
-        <Link
-          to="/"
-          style={{
-            fontFamily: "'Noto Sans Devanagari', sans-serif",
-            fontWeight: 700,
-            fontSize: '0.9375rem',
-            letterSpacing: '-0.02em',
-            color: '#4a4a5a',
-            textDecoration: 'none',
-          }}
-        >
-          बनाओ
-        </Link>
-        <span style={{ fontSize: '0.75rem', color: '#4a4a5a' }}>
-          React · Vite · Isolated sandbox
-        </span>
-      </footer>
-
-      {/* Spin keyframe */}
-      <style>{`
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
-    </div>
-  );
-}
-
-/* ── Project Card ────────────────────────────── */
-function ProjectCard({ project, onOpen, onDelete }) {
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <div
-      onClick={project.deletePending || project.deleting ? undefined : onOpen}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        padding: '20px',
-        borderRadius: 10,
-        border: `1px solid ${hovered ? '#2a2a3e' : '#1f1f2e'}`,
-        background: hovered ? '#0d0d14' : '#0a0a12',
-        cursor: 'pointer',
-        transition: 'all 0.2s ease',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        position: 'relative',
-        boxShadow: hovered ? '0 8px 28px rgba(0,0,0,0.4)' : 'none',
-      }}
-    >
-      {/* Top row */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 8,
-            background: hovered ? 'rgba(34, 211, 238, 0.08)' : '#111119',
-            border: `1px solid ${hovered ? 'rgba(34, 211, 238, 0.2)' : '#1f1f2e'}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <Code2 size={15} style={{ color: hovered ? '#22d3ee' : '#4a4a5a', transition: 'color 0.15s ease' }} />
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '3px 8px',
-              borderRadius: 99,
-              fontSize: '0.7rem',
-              fontWeight: 500,
-              background: 'rgba(16, 185, 129, 0.08)',
-              border: '1px solid rgba(16, 185, 129, 0.2)',
-              color: '#34d399',
-            }}
-          >
-            <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#34d399', display: 'block' }} />
-            {project.deletePending ? 'Deleting…' : project.deleting ? 'Deletion pending' : 'Ready'}
-          </span>
-
-          <button
-            onClick={onDelete}
-            disabled={project.deletePending}
-            title="Delete project"
-            style={{
-              padding: 4,
-              background: 'transparent',
-              border: 'none',
-              color: '#4a4a5a',
-              cursor: 'pointer',
-              borderRadius: 4,
-              display: 'flex',
-              transition: 'color 0.15s ease',
-            }}
-            onMouseEnter={(e) => { e.stopPropagation(); e.currentTarget.style.color = '#f87171'; }}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#4a4a5a')}
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
-      </div>
-
-      {/* Title */}
-      <div>
-        <h3
-          style={{
-            fontSize: '0.9375rem',
-            fontWeight: 600,
-            color: '#f2f2f8',
-            letterSpacing: '-0.02em',
-            marginBottom: 4,
-            lineHeight: 1.3,
-          }}
-        >
-          {project.title}
-        </h3>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-            color: '#4a4a5a',
-            fontSize: '0.75rem',
-          }}
-        >
-          <Calendar size={11} />
-          {new Date(project.createdAt || Date.now()).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })}
-        </div>
-      </div>
-
-      {/* Tags */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-        {(project.tags || ['React', 'Vite', 'Tailwind']).map((tag) => (
-          <span
-            key={tag}
-            style={{
-              padding: '2px 8px',
-              borderRadius: 4,
-              fontSize: '0.7rem',
-              fontWeight: 500,
-              background: '#111119',
-              border: '1px solid #1f1f2e',
-              color: '#6b6b80',
-              letterSpacing: '0.01em',
-            }}
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
-
-      {/* Footer row */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingTop: 10,
-          borderTop: '1px solid #181826',
-        }}
-      >
-        <span style={{ fontSize: '0.72rem', color: '#4a4a5a', fontFamily: 'monospace' }}>
-          {project._id.substring(0, 10)}…
-        </span>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            fontSize: '0.78rem',
-            fontWeight: 600,
-            color: hovered ? '#22d3ee' : '#4a4a5a',
-            transition: 'color 0.15s ease',
-          }}
-        >
-          Open IDE
-          <ArrowRight size={12} />
-        </div>
-      </div>
-    </div>
-  );
+          <button className="icon-btn" aria-label={`Delete ${p.title}`} disabled={p.deletePending || isStarting} onClick={() => remove(p._id)}><Trash2 size={16} /></button>
+        </li>)}</ul> : !error && <div className="empty-state"><FolderOpen size={36} strokeWidth={1} />
+          <h2>{query ? 'No matching projects.' : 'Your first project starts here.'}</h2>
+          <button className="text-link" onClick={query ? () => setQuery('') : showCreate}>{query ? 'Clear search' : 'Create a project'} <ArrowUpRight size={16} /></button>
+        </div>}
+      {isStarting && <div className="opening-overlay"><div className="status" role="status"><Loader2 className="animate-spin" /> Opening workspace…</div></div>}
+    </main>
+    <dialog ref={dialog} aria-labelledby="create-title" onCancel={e => { if (creating) e.preventDefault(); }}>
+      <form onSubmit={create}><div className="dialog-heading"><h2 id="create-title">New <em>project.</em></h2>
+        <button className="icon-btn" type="button" disabled={creating} onClick={() => dialog.current.close()} aria-label="Close"><X size={19} /></button></div>
+        <label htmlFor="project-title">Project name</label>
+        <input id="project-title" className="name-input" value={title} onChange={e => setTitle(e.target.value)} autoFocus required placeholder="Name your project" />
+        {createError && <p className="notice" role="alert">{createError}</p>}
+        <button className="button" disabled={creating || !title.trim()}>{creating ? 'Creating…' : 'Create project'} <ArrowUpRight size={17} /></button>
+      </form>
+    </dialog>
+  </>;
 }

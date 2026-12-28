@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSandbox } from '../hooks/useSandbox';
 import { useFiles } from '../hooks/useFiles';
@@ -52,11 +52,11 @@ export default function WorkspacePage() {
 
   if (stale) {
     return (
-      <div className="h-screen bg-[#0a0a0b] flex flex-col items-center justify-center gap-4" style={{ color: '#8a8a9a' }}>
-        <p style={{ fontSize: '1.125rem', fontWeight: 600, color: '#f0eff4' }}>Sandbox not found or expired</p>
+      <div className="h-screen bg-surface flex flex-col items-center justify-center gap-4" style={{ color: '#625e54' }}>
+        <p style={{ fontSize: '1.125rem', fontWeight: 600, color: '#201f1b' }}>Sandbox not found or expired</p>
         <button
           onClick={() => { setStale(false); navigate('/projects'); }}
-          className="btn-primary"
+          className="button"
           style={{ padding: '10px 20px' }}
         >
           Return to Projects
@@ -67,7 +67,7 @@ export default function WorkspacePage() {
 
   if (!sandboxId) {
     return (
-      <div className="h-screen bg-[#0a0a0b] flex items-center justify-center" style={{ color: '#8a8a9a', fontSize: '0.875rem' }}>
+      <div className="h-screen bg-surface flex items-center justify-center" style={{ color: '#625e54', fontSize: '0.875rem' }}>
         Loading workspace…
       </div>
     );

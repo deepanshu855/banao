@@ -45,7 +45,7 @@ export function CodeViewer() {
   }
 
   return (
-    <div className="relative h-full bg-surface-dim overflow-auto">
+    <div className="relative h-full bg-[#201f1b] overflow-auto">
       <button 
         onClick={handleCopy}
         className="absolute top-4 right-4 p-2 bg-surface-raised border border-border-subtle rounded-md hover:bg-surface-overlay transition-colors z-10 text-text-muted flex items-center justify-center"

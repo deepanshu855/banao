@@ -19,10 +19,10 @@ export function TerminalPanel() {
     if (!xtermRef.current) {
       xtermRef.current = new Terminal({
         theme: {
-          background: '#0d0e15',
-          foreground: '#e3e1e9',
-          cursor: '#8b5cf6',
-          selection: '#1e2235'
+          background: '#201f1b',
+          foreground: '#f7f5ed',
+          cursor: '#ff7951',
+          selectionBackground: '#464a70'
         },
         fontFamily: '"JetBrains Mono", monospace',
         fontSize: 12
@@ -45,7 +45,7 @@ export function TerminalPanel() {
         if (xtermRef.current) {
           terminalService.resize(xtermRef.current.cols, xtermRef.current.rows);
         }
-      } catch (e) {
+      } catch {
         // fit() might throw if terminal has no dimensions
       }
     };
@@ -78,11 +78,11 @@ export function TerminalPanel() {
           <TerminalIcon size={14} className="text-text-muted" />
           Terminal
         </div>
-        <button className="p-1 hover:bg-surface-overlay rounded text-text-muted hover:text-text-main">
+        <button aria-label={isTerminalOpen ? "Collapse terminal" : "Expand terminal"} className="p-1 hover:bg-surface-overlay rounded text-text-muted hover:text-text-main">
           {isTerminalOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
         </button>
       </div>
-      <div className="flex-1 bg-surface p-2 overflow-hidden relative">
+      <div className="flex-1 bg-[#201f1b] p-2 overflow-hidden relative">
         <div ref={terminalRef} className="absolute inset-0 p-2" />
       </div>
     </div>

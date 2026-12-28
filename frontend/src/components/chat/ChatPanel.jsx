@@ -3,7 +3,7 @@ import { useChat } from '../../hooks/useChat';
 import { useSandbox } from '../../hooks/useSandbox';
 import axiosClient from '../../services/axiosClient';
 import { useFiles } from '../../hooks/useFiles';
-import { Sparkles, StopCircle, Paperclip, Send } from 'lucide-react';
+import { Sparkles, StopCircle, Send } from 'lucide-react';
 import { ThinkingStream } from './ThinkingStream';
 import { cn } from '../../utils/cn';
 
@@ -43,22 +43,23 @@ export function ChatPanel() {
   };
 
   return (
-    <div className="flex flex-col h-full" style={{ background: '#0d0d14' }}>
-      <div className="h-12 border-b border-[#1f1f2e] flex items-center px-4 shrink-0">
+    <div className="flex flex-col h-full bg-surface">
+      <div className="h-12 border-b border-border-subtle flex items-center px-4 shrink-0">
         <div className="flex items-center gap-2 font-medium">
-          <Sparkles size={16} style={{ color: '#22d3ee' }} />
+          <Sparkles size={16} className="text-primary" />
           Banao Assistant
         </div>
-        <button onClick={undo} disabled={!sandboxId || isStreaming || undoing} className="ml-auto text-xs text-[#22d3ee] disabled:opacity-40">Undo last AI change</button>
+        <button onClick={undo} disabled={!sandboxId || isStreaming || undoing} className="ml-auto text-xs text-primary disabled:opacity-40">Undo last AI change</button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+        {!messages.length && !isStreaming && <div className="assistant-empty"><h2>What are we making?</h2><p>Describe the website you want to build, or ask for a change to this one.</p></div>}
         {messages.map((msg) => (
           <div key={msg.id} className={cn(
-            "p-3 rounded-lg max-w-[90%] whitespace-pre-wrap break-words text-sm",
-            msg.role === 'user' ? "bg-[#111119] border border-[#1f1f2e] self-end text-[#f2f2f8]" :
-            msg.role === 'error' ? "bg-red-500/10 border border-red-500/20 text-red-400 self-start" :
-            "bg-[#0a1a1f] border border-[#1a3040] text-[#f2f2f8] self-start"
+            "p-3 rounded-sm max-w-[90%] whitespace-pre-wrap break-words text-sm",
+            msg.role === 'user' ? "bg-surface-raised border border-border-subtle self-end text-text-main" :
+            msg.role === 'error' ? "bg-red-500/10 border border-red-500/20 text-red-700 self-start" :
+            "bg-[#e9eaf3] border border-[#bfc3de] text-text-main self-start"
           )}>
             {msg.content}
           </div>
@@ -68,31 +69,30 @@ export function ChatPanel() {
         {!isStreaming && pending && (
           <div role="status" className="text-sm">
             AI stopped before finishing
-            <button onClick={() => continueRun(onFilesUpdated)} className="ml-3 text-[#22d3ee]">Continue</button>
+            <button onClick={() => continueRun(onFilesUpdated)} className="ml-3 text-primary">Continue</button>
           </div>
         )}
       </div>
 
-      <div className="p-4 border-t border-[#1f1f2e] shrink-0" style={{ background: '#111119' }}>
-        <div className="relative flex flex-col gap-2 bg-[#0d0d14] border border-[#1f1f2e] rounded-lg p-2 focus-within:border-[rgba(34,211,238,0.4)] transition-colors">
+      <div className="p-4 border-t border-border-subtle shrink-0" >
+        <div className="relative flex flex-col gap-2 bg-surface border border-border-subtle rounded-sm p-2 focus-within:border-primary transition-colors">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Describe changes or ask anything..."
+            aria-label="Message the assistant"
+            placeholder="Describe your idea…"
             className="w-full bg-transparent text-text-main outline-none resize-none min-h-[80px]"
             disabled={isStreaming}
           />
-          <div className="flex justify-between items-center">
-            <div className="flex gap-2">
-              <button className="p-1.5 text-text-muted hover:text-text-main rounded"><Paperclip size={16} /></button>
-            </div>
+          <div className="flex justify-between items-center gap-2">
+            <span className="font-mono text-xs text-text-muted">Shift + Enter for a new line</span>
             {isStreaming ? (
-              <button onClick={stopStreaming} className="p-1.5 bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded flex items-center gap-1 px-3">
+              <button onClick={stopStreaming} className="p-1.5 bg-red-500/20 text-red-700 hover:bg-red-500/30 rounded flex items-center gap-1 px-3">
                 <StopCircle size={16} /> Stop
               </button>
             ) : (
-              <button onClick={handleSend} disabled={!input.trim()} className="p-1.5 bg-[#22d3ee]/20 text-[#22d3ee] hover:bg-[#22d3ee]/30 border border-[#22d3ee]/20 rounded disabled:opacity-50 flex items-center gap-1 px-3">
+              <button onClick={handleSend} disabled={!input.trim()} className="p-1.5 bg-primary text-white hover:bg-primary-hover border border-primary rounded disabled:opacity-50 flex items-center gap-1 px-3">
                 <Send size={16} /> Send
               </button>
             )}

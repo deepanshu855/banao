@@ -144,17 +144,17 @@ function SandboxPreview({ previewUrl, podReady }) {
   }[report.status];
 
   return (
-    <div className="flex flex-col h-full bg-[#0a0a0b]">
+    <div className="flex flex-col h-full bg-[#e4e1d6]">
       {/* Toolbar */}
-      <div className="h-12 border-b border-[#26262e] flex items-center justify-between px-4 bg-[#111114] shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="flex bg-[#18181c] border border-[#26262e] rounded px-2.5 py-1 items-center gap-2 max-w-sm w-full font-mono text-xs text-[#8a8a9a] truncate">
+      <div className="h-12 border-b border-[#c2bfb3] flex items-center justify-between px-4 bg-[#f7f5ed] shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="block min-w-0 bg-[#eeece2] border border-[#c2bfb3] rounded px-2.5 py-1 items-center gap-2 max-w-sm w-full font-mono text-xs text-[#625e54] truncate">
             {previewUrl || 'Initialising preview…'}
           </div>
           <button
             onClick={() => { setReport({ status: 'idle' }); handleRefresh(); }}
             disabled={!podReady || busy}
-            className="p-1.5 hover:bg-[#1e1e24] rounded text-[#8a8a9a] hover:text-[#f0eff4] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 hover:bg-[#e5e2d8] rounded text-[#625e54] hover:text-[#201f1b] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Refresh preview"
           >
             <RefreshCw size={14} className={cn(!isFullyLoaded && podReady && 'animate-spin opacity-70')} />
@@ -164,7 +164,7 @@ function SandboxPreview({ previewUrl, podReady }) {
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              'p-1.5 hover:bg-[#1e1e24] rounded text-[#8a8a9a] hover:text-[#f0eff4] transition-colors',
+              'p-1.5 hover:bg-[#e5e2d8] rounded text-[#625e54] hover:text-[#201f1b] transition-colors',
               !podReady && 'pointer-events-none opacity-40',
             )}
             title="Open preview in new tab"
@@ -174,64 +174,66 @@ function SandboxPreview({ previewUrl, podReady }) {
         </div>
 
         {/* Device switcher */}
-        <div className="flex items-center gap-1 bg-[#111119] border border-[#1f1f2e] rounded p-1">
+        <div className="flex items-center shrink-0 gap-1 bg-[#eeeae0] border border-[#cbc8bc] rounded p-1">
           {[
-            { id: 'desktop', Icon: Monitor },
-            { id: 'tablet',  Icon: Tablet },
-            { id: 'mobile',  Icon: Smartphone },
-          ].map(({ id, Icon }) => (
+            { id: 'desktop', icon: <Monitor size={14} /> },
+            { id: 'tablet',  icon: <Tablet size={14} /> },
+            { id: 'mobile',  icon: <Smartphone size={14} /> },
+          ].map(({ id, icon }) => (
             <button
               key={id}
+              aria-label={id + " preview"}
+              aria-pressed={device === id}
               onClick={() => setDevice(id)}
               className={cn(
                 'p-1 rounded transition-colors',
-                device === id ? 'bg-[#0d0d14] text-[#22d3ee]' : 'text-[#6b7280] hover:text-[#f2f2f8]'
+                device === id ? 'bg-[#fffdf5] text-[#3446bc]' : 'text-[#646056] hover:text-[#201f1b]'
               )}
             >
-              <Icon size={14} />
+              {icon}
             </button>
           ))}
         </div>
       </div>
 
       {banner && (
-        <div role="status" className="flex items-center gap-3 px-4 py-2 bg-[#18181c] text-sm text-[#f2f2f8]">
+        <div role="status" className="flex items-center gap-3 px-4 py-2 bg-[#eeece2] text-sm text-[#201f1b]">
           <span>{banner}</span>
           {report.diagnostic && (originalRequest ? (
-            <button onClick={fix} disabled={busy || isStreaming} className="text-[#22d3ee] disabled:opacity-40">Fix with AI</button>
-          ) : <span className="text-[#8a8a9a]">Original request unavailable in this session.</span>)}
+            <button onClick={fix} disabled={busy || isStreaming} className="text-[#3446bc] disabled:opacity-40">Fix with AI</button>
+          ) : <span className="text-[#625e54]">Original request unavailable in this session.</span>)}
         </div>
       )}
 
       {/* Preview area */}
-      <div className="flex-1 overflow-auto bg-[#0a0a0b] flex justify-center p-4">
+      <div className="flex-1 overflow-auto bg-[#e4e1d6] flex justify-center p-4">
         <div
-          className="bg-white rounded-lg overflow-hidden shadow-2xl border border-[#26262e] transition-all duration-300 relative"
+          className="bg-white overflow-hidden shadow-sm border border-[#c2bfb3] transition-all duration-300 relative"
           style={{ width: getWidth(), height: '100%' }}
         >
           {/* Loading overlay — opaque so proxy errors never bleed through */}
           {!isFullyLoaded && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#08080d] gap-3 select-none">
-              <Loader2 className="w-7 h-7 animate-spin text-[#22d3ee] opacity-80" />
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#f7f5ed] gap-3 select-none">
+              <Loader2 className="w-7 h-7 animate-spin text-[#3446bc] opacity-80" />
               <div className="text-center px-4">
-                <p className="text-sm font-medium text-[#f2f2f8]">
+                <p className="text-sm font-medium text-[#201f1b]">
                   {!podReady
                     ? 'Initialising sandbox…'
                     : !serverReady
                     ? 'Starting dev server…'
                     : 'Loading preview…'}
                 </p>
-                <p className="text-xs text-[#6b7280] mt-1">
+                <p className="text-xs text-[#646056] mt-1">
                   {!podReady
                     ? 'Your React environment is being created'
                     : !serverReady
                     ? 'Vite is preparing your project'
-                    : 'Connecting to application'}
+                    : 'Connecting to your website'}
                 </p>
                 {showRetryOption && (
                   <button
                     onClick={handleRefresh}
-                    className="mt-4 px-3 py-1.5 text-xs bg-[#111119] hover:bg-[#16161f] text-[#22d3ee] border border-[#1f1f2e] rounded-md transition-colors inline-flex items-center gap-1.5"
+                    className="mt-4 px-3 py-1.5 text-xs bg-[#eeeae0] hover:bg-[#e5e2d8] text-[#3446bc] border border-[#cbc8bc] rounded-md transition-colors inline-flex items-center gap-1.5"
                   >
                     <RefreshCw size={12} />
                     Retry connection

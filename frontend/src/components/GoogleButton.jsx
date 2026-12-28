@@ -34,7 +34,7 @@ export default function GoogleButton({
         {isSubmitting ? (
           <Loader2
             size={18}
-            style={{ color: '#22d3ee', animation: 'spin 1s linear infinite', flexShrink: 0 }}
+            style={{ color: '#f7f5ed', animation: 'spin 1s linear infinite', flexShrink: 0 }}
           />
         ) : (
           <svg width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
@@ -47,7 +47,7 @@ export default function GoogleButton({
         <span
           style={{
             fontWeight: 500,
-            color: '#f0eff4',
+            color: 'inherit',
             letterSpacing: '-0.01em',
           }}
         >

@@ -1,0 +1,35 @@
+.workbench { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; font-size: 14px; }
+.workbench-bar, .workbench-bar > div, .work-tool, .mobile-panels { display: flex; align-items: center; }
+.workbench-bar { justify-content: space-between; border-bottom: 1px solid var(--ink); padding: 10px 18px; gap: 12px; }
+.workbench-bar > div { gap: 18px; }
+.workbench-bar .brand-link { padding-right: 18px; border-right: 1px solid var(--rule); }
+.work-tool { border: 1px solid var(--rule); gap: 6px; font: 12px/1.3 var(--mono); padding: 7px 10px; }
+.work-tool:hover, .work-tool[aria-pressed=true] { color: var(--paper); background: var(--ink); }
+.workspace-body { flex: 1; display: flex; min-height: 0; }
+.work-side { width: min(var(--pane-width), 31vw); flex-shrink: 0; overflow: hidden; }
+.work-main, .main-view { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.work-main { display: flex; flex-direction: column; }
+.work-terminal { flex-shrink: 0; max-height: 70%; overflow: hidden; border-top: 1px solid var(--rule); }
+.resize-side, .resize-terminal { flex-shrink: 0; background: #cfccbf; }
+.resize-side { width: 3px; cursor: col-resize; }
+.resize-terminal { height: 4px; cursor: row-resize; }
+.resize-side:hover, .resize-terminal:hover { background: var(--blue); }
+.mobile-panels { display: none; }
+.assistant-empty { padding: 26px 4px; }
+.assistant-empty h2 { font: italic 35px/1.1 var(--serif); color: var(--ink); letter-spacing: -.045em; }
+.assistant-empty p { margin-top: 12px; max-width: 28ch; color: #625e54; line-height: 1.5; }
+@media (max-width: 960px) {
+  .mobile-panels { display: flex; border-bottom: 1px solid var(--rule); }
+  .mobile-panels button { flex: 1; padding: 10px; font: 12px/1.2 var(--mono); border-bottom: 2px solid transparent; }
+  .mobile-panels button[aria-pressed=true] { border-color: var(--blue); color: var(--blue); background: #ebeaf2; }
+  .work-side { width: 100%; }
+  .workspace-body > [data-visible=false], .resize-side { display: none; }
+}
+@media (max-width: 550px) {
+  .workbench-bar { padding: 9px; gap: 4px; }
+  .workbench-bar > div { gap: 6px; }
+  .workbench-bar .wordmark { width: 60px; }
+  .workbench-bar .brand-link { padding-right: 6px; }
+  .work-tool { padding: 7px 6px; font-size: 11px; }
+  .workbench-bar .text-link { font-size: 12px; gap: 2px; }
+}
