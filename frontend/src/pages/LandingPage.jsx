@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 import BanaoLogo from '../components/BanaoLogo';
+import AssemblyStudy from '../components/AssemblyStudy';
 
 const features = [
   [<Terminal size={19} strokeWidth={1.6} />, 'Prompt to website'], [<CodeXml size={19} strokeWidth={1.6} />, 'React source code'],
@@ -30,7 +31,7 @@ export default function LandingPage() {
           </div>
         </div>
         <figure className="cover-figure">
-          <div className="print-frame"><img src="/assembly-study.jpg" alt="An engraved hand balances a cobalt wireframe cube against a vermilion sun." width="1402" height="1122" fetchPriority="high" /></div>
+          <div className="print-frame"><AssemblyStudy /></div>
           <figcaption><span>FIG. A <i>/</i> FORM STUDY</span><span className="ink-swatches" aria-hidden="true"><b /><b /><b /><b /></span></figcaption>
         </figure>
       </section>

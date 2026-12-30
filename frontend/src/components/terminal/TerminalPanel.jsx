@@ -8,7 +8,7 @@ import 'xterm/css/xterm.css';
 
 export function TerminalPanel() {
   const terminalRef = useRef(null);
-  const { isTerminalOpen, setIsTerminalOpen, terminalService } = useTerminal();
+  const { isTerminalOpen, toggleTerminal, terminalService } = useTerminal();
   const { sandboxId } = useSandbox();
   const fitAddonRef = useRef(new FitAddon());
   const xtermRef = useRef(null);
@@ -73,16 +73,16 @@ export function TerminalPanel() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="h-10 border-b border-border-subtle flex items-center justify-between px-4 bg-surface shrink-0 cursor-pointer" onClick={() => setIsTerminalOpen(!isTerminalOpen)}>
-        <div className="flex items-center gap-2 font-medium">
+      <button type="button" aria-expanded={isTerminalOpen} aria-controls="terminal-output"
+        aria-label={isTerminalOpen ? "Collapse terminal" : "Expand terminal"}
+        className="h-10 border-b border-border-subtle flex items-center justify-between px-4 bg-surface shrink-0 cursor-pointer" onClick={toggleTerminal}>
+        <span className="flex items-center gap-2 font-medium">
           <TerminalIcon size={14} className="text-text-muted" />
           Terminal
-        </div>
-        <button aria-label={isTerminalOpen ? "Collapse terminal" : "Expand terminal"} className="p-1 hover:bg-surface-overlay rounded text-text-muted hover:text-text-main">
-          {isTerminalOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-        </button>
-      </div>
-      <div className="flex-1 bg-[#201f1b] p-2 overflow-hidden relative">
+        </span>
+        {isTerminalOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+      </button>
+      <div id="terminal-output" hidden={!isTerminalOpen} className="flex-1 bg-[#201f1b] p-2 overflow-hidden relative">
         <div ref={terminalRef} className="absolute inset-0 p-2" />
       </div>
     </div>

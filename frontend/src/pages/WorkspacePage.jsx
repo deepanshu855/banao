@@ -77,7 +77,7 @@ export default function WorkspacePage() {
     <WorkspaceLayout
       chatPanel={<ChatPanel />}
       fileExplorer={<FileExplorer podReady={podReady} />}
-      mainArea={<PreviewCodeTabs podReady={podReady} />}
+      renderMainArea={openAssistant => <PreviewCodeTabs podReady={podReady} onOpenAssistant={openAssistant} />}
       terminalPanel={<TerminalPanel />}
     />
   );

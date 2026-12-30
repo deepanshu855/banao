@@ -1,0 +1,76 @@
+.assembly-study {
+  position: relative;
+  container-type: inline-size;
+  --cube-x: 30.8%;
+  --cube-y: 24.7%;
+}
+
+.assembly-study img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.assembly-cube {
+  /* All dimensions follow the print so the cube stays over the fingertips. */
+  --cube-depth: 8.55cqw;
+  position: absolute;
+  left: var(--cube-x);
+  top: var(--cube-y);
+  width: calc(2 * var(--cube-depth));
+  aspect-ratio: 1;
+  color: #221ca5;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  animation: assembly-turn 14s linear infinite;
+}
+
+.assembly-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes assembly-turn {
+  from { transform: translate(-50%, -50%) rotateX(var(--pitch)) rotateY(var(--yaw)); }
+  to { transform: translate(-50%, -50%) rotateX(var(--pitch)) rotateY(calc(var(--yaw) + 360deg)); }
+}
+
+.cube-grip {
+  position: absolute;
+  left: var(--cube-x);
+  top: var(--cube-y);
+  width: 29.65%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.cube-grip[data-dragging="true"] { cursor: grabbing; }
+
+.cube-control {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.cube-control:hover { background: var(--ink); color: var(--paper); }
+
+@media (prefers-reduced-motion: reduce) {
+  .assembly-cube {
+    animation: none;
+    transform: translate(-50%, -50%) rotateX(var(--pitch)) rotateY(var(--yaw));
+  }
+  .cube-control { display: none; }
+}

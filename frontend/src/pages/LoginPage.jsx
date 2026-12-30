@@ -2,6 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GoogleButton from '../components/GoogleButton';
 import Navbar from '../components/Navbar';
+import AssemblyStudy from '../components/AssemblyStudy';
 
 export default function LoginPage() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -15,7 +16,7 @@ export default function LoginPage() {
         <p className="standfirst">Sign in to start a project or pick up where you left off.</p>
         <GoogleButton />
       </section>
-      <figure className="entry-print"><img src="/assembly-study.jpg" alt="" /></figure>
+      <figure className="entry-print"><AssemblyStudy /></figure>
     </main>
   </>;
 }

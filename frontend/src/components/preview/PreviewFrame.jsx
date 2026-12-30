@@ -13,12 +13,12 @@ import { cn } from '../../utils/cn';
  *   false → pod container is still being initialized
  *   true  → pod agent responded, dev server is coming up
  */
-export function PreviewFrame({ podReady = false }) {
+export function PreviewFrame({ podReady = false, onOpenAssistant }) {
   const { sandboxId } = useSandbox();
-  return sandboxId ? <SandboxPreview key={sandboxId} previewUrl={getPreviewUrl(sandboxId)} podReady={podReady} /> : null;
+  return sandboxId ? <SandboxPreview key={sandboxId} previewUrl={getPreviewUrl(sandboxId)} podReady={podReady} onOpenAssistant={onOpenAssistant} /> : null;
 }
 
-function SandboxPreview({ previewUrl, podReady }) {
+function SandboxPreview({ previewUrl, podReady, onOpenAssistant }) {
   const { originalRequest, sendMessage, isStreaming } = useChat();
   const { refreshFiles, reloadOpenFiles } = useFiles();
   const iframe = useRef(null);
@@ -43,7 +43,9 @@ function SandboxPreview({ previewUrl, podReady }) {
       if (!iframe.current || event.source !== iframe.current.contentWindow || event.origin !== previewOrigin) return;
       const data = event.data;
       if (data?.channel !== 'banao.preview') return;
-      if (data.kind === 'ready') {
+      if (data.kind === 'open-assistant') {
+        onOpenAssistant();
+      } else if (data.kind === 'ready') {
         setReport(prev => prev.status === 'checking' ? { status: 'resolved' } : prev);
       } else if (['build', 'runtime'].includes(data.kind) && typeof data.text === 'string' && data.text.length > 0 && data.text.length <= 384) {
         const diagnostic = { kind: data.kind, text: data.text };
@@ -52,7 +54,7 @@ function SandboxPreview({ previewUrl, podReady }) {
     }
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [previewOrigin]);
+  }, [previewOrigin, onOpenAssistant]);
 
   useEffect(() => {
     if (report.status !== 'checking') return;
