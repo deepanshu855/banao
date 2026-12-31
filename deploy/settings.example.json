@@ -1,6 +1,7 @@
 {
-  "appHost": "studio.example.com",
-  "previewDomain": "preview.example.net",
-  "bucket": "example-banao-staging",
+  "appHost": "banao.deepanshusharma.in",
+  "previewDomain": "",
+  "bucket": "",
+  "nodePublicIPv4": "",
   "runtimeClass": "gvisor"
 }

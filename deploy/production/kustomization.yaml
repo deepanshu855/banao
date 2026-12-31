@@ -7,6 +7,11 @@ resources:
   - service-account.yaml
 namespace: banao
 patches:
+  - target: { kind: Deployment, name: ai-deployment }
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
   - target: { kind: Deployment, name: "(ai|auth|notification|router|sandbox)-deployment" }
     patch: |-
       - op: add

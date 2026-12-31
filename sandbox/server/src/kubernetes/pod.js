@@ -102,7 +102,7 @@ export const createPod = async (sandboxId, projectId, ownerId) => {
           env: [{ name: "PREVIEW_DOMAIN", value: process.env.PREVIEW_DOMAIN || "" }],
           ports: [{ containerPort: 5173, name: "http" }],
           resources: {
-            limits: { cpu: "2", memory: "256Mi" },
+            limits: { cpu: process.env.WORKSPACE_PREVIEW_CPU_LIMIT || "2", memory: "256Mi" },
             requests: { cpu: "50m", memory: "128Mi" },
           },
           volumeMounts: [
@@ -129,7 +129,7 @@ export const createPod = async (sandboxId, projectId, ownerId) => {
             periodSeconds: 2,
           },
           resources: {
-            limits: { cpu: "1", memory: "256Mi" },
+            limits: { cpu: process.env.WORKSPACE_AGENT_CPU_LIMIT || "1", memory: "256Mi" },
             requests: { cpu: "50m", memory: "128Mi" },
           },
           volumeMounts: [

@@ -98,6 +98,9 @@ profiles:
         path: /build/local
         value: { push: true }
       - op: add
+        path: /build/platforms
+        value: [linux/amd64]
+      - op: add
         path: /build/artifacts/-
         value:
           image: frontend
