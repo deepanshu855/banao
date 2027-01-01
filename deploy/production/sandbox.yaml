@@ -16,7 +16,7 @@ spec:
             - { name: AGENT_IMAGE, value: agent-image.invalid }
             - { name: TEMPLATE_IMAGE, value: template-image.invalid }
             - { name: SYNC_AGENT_IMAGE, value: sync-agent-image.invalid }
-            - { name: MAX_SANDBOXES_PER_OWNER, value: "1" }
-            - { name: MAX_SANDBOXES_GLOBAL, value: "1" }
+            - { name: MAX_SANDBOXES_PER_OWNER, value: "2" }
+            - { name: MAX_SANDBOXES_GLOBAL, value: "2" }
             - { name: WORKSPACE_PREVIEW_CPU_LIMIT, value: "750m" }
             - { name: WORKSPACE_AGENT_CPU_LIMIT, value: "500m" }
